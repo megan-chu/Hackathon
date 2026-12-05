@@ -32,4 +32,6 @@ Gemini 4 family and deployed on Cloud Run.
   <img src="Gemini%204/docs/screenshots/plan-workday.jpg" alt="Outfit card for a CBD client meeting then hawker dinner, repaired in 2 rounds, with three critic scores" width="860"/>
 </p>
 
+<p align="center"><img src="Gemini 4/docs/screenshots/slides.jpg" alt="Closet Kaki pitch deck: six intro slides" width="900"/></p>
+
 **Stack:** Python · FastAPI · Gemini 4 (Hydrogen, Neon, Carbon) · Nano Banana 2 Lite & 2.1 · Gemini 3.5 Transcribe · Gemini 3.8 Flash TTS · Google Search grounding · Cloud Run
