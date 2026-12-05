@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+from pathlib import Path
 from typing import Any, Callable, Optional
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -35,10 +36,10 @@ app = FastAPI(title="Closet Kaki", version="0.6.0")
 
 @app.middleware("http")
 async def revalidate_page_files(request, call_next):
-    """Cloud Run builds stamp files as 1980, so browsers cache the page forever. Make them re-check every load."""
+    """Cloud Run builds stamp files as 1980, so browsers cache 304 forever. Force fresh fetch."""
     response = await call_next(request)
     if request.url.path == "/" or request.url.path.startswith("/static/"):
-        response.headers["Cache-Control"] = "no-cache"
+        response.headers["Cache-Control"] = "no-store, must-revalidate"
     return response
 
 # Ensure directories exist before mounting
@@ -197,6 +198,17 @@ def chat_endpoint(req: ChatRequest):
     )
 
 
+DEFAULT_BODY_PATH = Path(__file__).resolve().parent.parent / "data" / "default_body.jpg"
+
+
+@app.get("/api/tryon/default-photo")
+def default_body_photo(demo: str = ""):
+    """The 'Before' image for the private demo link. Hidden from the public page."""
+    if demo != "kaki" or not DEFAULT_BODY_PATH.exists():
+        raise HTTPException(status_code=404, detail="Not found")
+    return FileResponse(DEFAULT_BODY_PATH, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
+
+
 @app.post("/api/tryon")
 async def tryon_endpoint(
     body_photo: Optional[UploadFile] = File(None),
@@ -212,6 +224,9 @@ async def tryon_endpoint(
 
     is_demo = demo == "1"
     body_bytes = await body_photo.read() if body_photo is not None else b""
+    if not body_bytes and is_demo and DEFAULT_BODY_PATH.exists():
+        # Private demo link only: dress Megan's default full-body photo (never served to the public page)
+        body_bytes = DEFAULT_BODY_PATH.read_bytes()
     if not body_bytes:
         if is_demo:
             from app.tryon import load_demo_cache
