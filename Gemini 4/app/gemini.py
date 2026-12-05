@@ -197,15 +197,19 @@ def generate_image(
     model: str = IMAGE_MODEL,
     store: bool = False,
 ) -> tuple[bytes, str, dict[str, Any]]:
-    """Generate/edit an image using Nano Banana 2.1 with reference images."""
+    """Generate/edit an image using Nano Banana 2 Lite / 2.1 with 768px reference images."""
     client = get_client()
-    input_payload = _build_input(prompt, images)
+    blocks: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
+    for img_src in images:
+        b64, mime = prepare_image_b64(img_src, max_px=768)
+        blocks.append({"type": "image", "data": b64, "mime_type": mime})
     t0 = time.perf_counter()
     try:
         interaction = client.interactions.create(
             model=model,
-            input=input_payload,
-            # No response_modalities: it is v1beta-only (400 on v1); the image model returns an image by default.
+            input=blocks,
+            response_modalities=["image"],
+            api_version="v1beta",
             store=store,
         )
         latency_ms = int((time.perf_counter() - t0) * 1000)

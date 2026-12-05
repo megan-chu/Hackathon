@@ -1,4 +1,4 @@
-"""Pre-warm data/demo_cache.json for the 3 example chips and measure live latency."""
+"""Pre-warm data/demo_cache.json for the example chips and measure live latency."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from app.main import load_wardrobe_items
 from app.pipeline import run_plan_pipeline, save_cached_plan
 
 CHIPS = [
+    "Please plan a 3d2n outfits for my Bali trip tomorrow",
     "Client meeting in the CBD, then hawker dinner",
     "4 days in Tokyo in April, 1 work meeting, cabin bag only",
     "Saturday brunch and a wedding dinner",
@@ -30,7 +31,7 @@ def main() -> None:
             f"CACHED ({secs:.1f}s) | repaired={res['repaired_rounds']} | "
             f"overall={res['critics']['overall']}/10 | {req}\n"
         )
-    print("All 3 example chips saved to data/demo_cache.json!")
+    print(f"All {len(CHIPS)} example chips saved to data/demo_cache.json!")
 
 
 if __name__ == "__main__":

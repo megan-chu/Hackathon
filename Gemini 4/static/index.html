@@ -29,13 +29,15 @@
       <div class="chat-top-bar">
         <div class="action-row-primary">
           <button id="btn-today" class="btn-primary">Today's Outfit</button>
-          <button type="button" class="btn-primary" id="wearing-btn" title="Open live camera or upload a photo of what you're wearing">
-            📷 What am I wearing?
+          <button type="button" class="btn-primary" id="wearing-btn" title="Open Live Stylist camera & voice">
+            🎙️ Live Stylist (Cam + Voice)
           </button>
+          <button type="button" id="clear-chat-btn" class="link-btn" style="margin-left:auto" title="Reset chat history">Clear chat</button>
           <input type="file" id="wearing-input" accept="image/*" capture="user" hidden />
           <input type="file" id="body-photo-input" accept="image/*" hidden />
         </div>
         <div class="action-row-chips">
+          <button class="chip" data-prompt="Please plan a 3d2n outfits for my Bali trip tomorrow">3D2N Bali tomorrow</button>
           <button class="chip" data-prompt="Client meeting in the CBD, then hawker dinner">Client meeting + hawker</button>
           <button class="chip" data-prompt="4 days in Tokyo in April, 1 work meeting, cabin bag only">4 days Tokyo (April)</button>
           <button class="chip" data-prompt="Saturday brunch and a wedding dinner">Brunch + wedding dinner</button>
@@ -49,11 +51,10 @@
       </div>
 
       <form id="chat-form" class="chat-input-bar">
-        <label class="icon-btn" title="Attach clothing photo">
+        <label class="icon-btn" title="Attach clothing photo to add to wardrobe">
           📷
           <input type="file" id="chat-photo-input" accept="image/*" hidden />
         </label>
-        <button type="button" id="mic-btn" class="icon-btn" title="Hold or click to speak your outfit request">🎤</button>
         <input
           type="text"
           id="chat-input"
@@ -93,21 +94,25 @@
     <p>Built for JustBuildLah · Gemini 4 Hydrogen, Neon, Carbon · Nano Banana 2.1</p>
   </footer>
 
-  <!-- LIVE WEBCAM MODAL FOR "WHAT AM I WEARING?" -->
+  <!-- UNIFIED LIVE STYLIST MODAL (CAMERA + VOICE) -->
   <div id="camera-modal" class="modal-backdrop" hidden>
     <div class="modal-card">
       <div class="modal-head">
-        <h3>What am I wearing?</h3>
+        <h3>🎙️ Live Stylist Mirror</h3>
         <button type="button" id="camera-close-btn" class="link-btn">✕ Close</button>
       </div>
       <div class="camera-stage">
         <video id="camera-video" autoplay playsinline muted></video>
         <canvas id="camera-canvas" hidden></canvas>
       </div>
+      <div id="live-voice-status" class="live-status-bar">
+        Tap <strong>Talk &amp; Dress Me</strong> and ask e.g. <em>"What should I wear today for a date?"</em>
+      </div>
       <div id="camera-error" class="gap-banner" hidden></div>
       <div class="modal-actions">
-        <button type="button" id="camera-snap-btn" class="btn-primary">📸 Snap &amp; Judge My Outfit</button>
-        <button type="button" id="camera-upload-btn" class="chip">📁 Upload Photo Instead</button>
+        <button type="button" id="live-talk-btn" class="btn-primary">🎙️ Talk &amp; Dress Me</button>
+        <button type="button" id="camera-snap-btn" class="chip">📸 Judge What I'm Wearing</button>
+        <button type="button" id="camera-upload-btn" class="link-btn">📁 Upload Photo Instead</button>
       </div>
     </div>
   </div>

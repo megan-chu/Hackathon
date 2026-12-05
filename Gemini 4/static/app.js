@@ -34,12 +34,74 @@ const cameraErrorEl = document.getElementById("camera-error");
 const cameraSnapBtn = document.getElementById("camera-snap-btn");
 const cameraUploadBtn = document.getElementById("camera-upload-btn");
 const cameraCloseBtn = document.getElementById("camera-close-btn");
-const micBtn = document.getElementById("mic-btn");
+const liveTalkBtn = document.getElementById("live-talk-btn");
+const liveVoiceStatusEl = document.getElementById("live-voice-status");
+const clearChatBtn = document.getElementById("clear-chat-btn");
 
 let cameraStream = null;
 let pendingTryOnRetryBtn = null;
 let mediaRecorder = null;
 let audioChunks = [];
+let recordTimerId = null;
+let chatHistoryEntries = [];
+
+const CHAT_STORE_KEY = "closet-kaki-chat-v1";
+const SESS_STORE_KEY = "closet-kaki-session-v1";
+
+try {
+  const savedSess = localStorage.getItem(SESS_STORE_KEY);
+  if (savedSess) state.sessionId = savedSess;
+  else localStorage.setItem(SESS_STORE_KEY, state.sessionId);
+} catch {}
+
+function persistChat() {
+  try {
+    localStorage.setItem(CHAT_STORE_KEY, JSON.stringify(chatHistoryEntries.slice(-15)));
+  } catch {}
+}
+
+function recordChatEntry(entry) {
+  chatHistoryEntries.push(entry);
+  persistChat();
+}
+
+function restoreChat() {
+  try {
+    const raw = localStorage.getItem(CHAT_STORE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (!Array.isArray(saved) || !saved.length) return;
+    chatHistoryEntries = saved;
+    for (const item of saved) {
+      if (item.role === "user") {
+        appendMessage("user", escapeHtml(item.text));
+      } else {
+        const msgEl = appendMessage("stylist", escapeHtml(item.text));
+        if (item.timings && typeof modelChipsHtml === "function") {
+          msgEl.querySelector(".bubble").insertAdjacentHTML("afterend", modelChipsHtml(item.timings));
+        }
+        if (item.planData) {
+          msgEl.appendChild(renderPlanCard(item.planData, item.timings));
+        } else if (item.wearingData) {
+          msgEl.appendChild(renderWearingCard(item.wearingData));
+        }
+      }
+    }
+    scrollChat();
+  } catch {}
+}
+
+if (clearChatBtn) {
+  clearChatBtn.addEventListener("click", () => {
+    chatHistoryEntries = [];
+    state.sessionId = "sess-" + Math.random().toString(36).slice(2, 10);
+    try {
+      localStorage.removeItem(CHAT_STORE_KEY);
+      localStorage.setItem(SESS_STORE_KEY, state.sessionId);
+    } catch {}
+    chatLogEl.innerHTML = `<div class="msg msg-stylist"><div class="bubble">Hi! Tap <strong>Today's Outfit</strong>, or open <strong>Live Stylist</strong> to talk &amp; dress up.</div></div>`;
+  });
+}
 
 function escapeHtml(str) {
   return String(str ?? "")
@@ -47,6 +109,47 @@ function escapeHtml(str) {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+const MODEL_NAMES = {
+  "gemini-4-hydrogen": "Gemini 4 Hydrogen",
+  "gemini-4-neon": "Gemini 4 Neon",
+  "gemini-4-carbon": "Gemini 4 Carbon",
+  "gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
+  "gemini-nano-banana-2.1": "Nano Banana 2.1",
+  "gemini-3.5-transcribe": "Gemini 3.5 Transcribe",
+  "gemini-3.8-flash-tts": "Gemini 3.8 Flash TTS",
+  deterministic: "Python rules",
+  "Google Weather API": "Google Weather API",
+};
+
+function modelName(id) {
+  return MODEL_NAMES[id] || null; // null = not a model (cache, defaults)
+}
+
+function traceStepsHtml(timings) {
+  return (timings || [])
+    .map((t) => {
+      const name = modelName(t.model) || t.model;
+      const secs = (Number(t.latency_ms || 0) / 1000).toFixed(1);
+      const bad = t.status && t.status !== "ok" && t.status !== "cached";
+      return `<li><strong>${escapeHtml(t.step)}</strong> · ${escapeHtml(name)} · ${secs}s${bad ? ` · ${escapeHtml(t.status)}` : ""}</li>`;
+    })
+    .join("");
+}
+
+/** A visible row of the models that answered, e.g. "Gemini 4 Hydrogen · Gemini 4 Neon · Python rules · 31.2s". */
+function modelChipsHtml(timings) {
+  const names = [];
+  let ms = 0;
+  for (const t of timings || []) {
+    ms += Number(t.latency_ms || 0);
+    const n = modelName(t.model);
+    if (n && !names.includes(n)) names.push(n);
+  }
+  if (!names.length) return "";
+  const chips = names.map((n) => `<span class="model-chip${n === "Python rules" ? " is-rules" : ""}">${escapeHtml(n)}</span>`).join("");
+  return `<div class="model-row">${chips}<span class="model-time">${(ms / 1000).toFixed(1)}s</span></div>`;
 }
 
 function normKey(text) {
@@ -61,8 +164,18 @@ function setBusy(isBusy) {
   document.querySelectorAll(".chip").forEach((c) => (c.disabled = isBusy));
 }
 
+function chatScrollsInside() {
+  return chatLogEl.scrollHeight > chatLogEl.clientHeight + 1 && getComputedStyle(chatLogEl).overflowY !== "visible";
+}
+
 function scrollChat() {
-  chatLogEl.scrollTop = chatLogEl.scrollHeight;
+  if (chatScrollsInside()) {
+    chatLogEl.scrollTop = chatLogEl.scrollHeight;
+  } else {
+    // Phones: the page scrolls, so bring the start of the newest message into view
+    const last = chatLogEl.lastElementChild;
+    if (last) last.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 }
 
 function appendMessage(role, html) {
@@ -184,6 +297,7 @@ function renderPlanCard(data, timingsOverride) {
           <div class="day-actions">
             <button type="button" class="btn-tryon" data-items="${itemIdsAttr}" data-label="${escapeHtml(d.label)}">Try on</button>
             <button type="button" class="link-btn btn-change-photo">${photoLinkText}</button>
+            <button type="button" class="link-btn btn-forget-photo"${state.bodyPhotoFile ? "" : " hidden"}>Forget photo</button>
           </div>
           <div class="tryon-result" hidden></div>
         </div>`;
@@ -208,12 +322,7 @@ function renderPlanCard(data, timingsOverride) {
          </div>`
       : "";
 
-  const traceSteps = timings
-    .map(
-      (t) =>
-        `<li><strong>${escapeHtml(t.step)}</strong> — <code>${escapeHtml(t.model)}</code> (${t.latency_ms} ms, ${escapeHtml(t.status)})</li>`
-    )
-    .join("");
+  const traceSteps = traceStepsHtml(timings);
 
   const traceTitle = timings
     .map((t) => t.step.split(" (")[0])
@@ -260,6 +369,7 @@ function renderPlanCard(data, timingsOverride) {
       bodyPhotoInputEl.click();
     });
   });
+  card.querySelectorAll(".btn-forget-photo").forEach((b) => b.addEventListener("click", forgetBodyPhoto));
   const hearBtn = card.querySelector(".btn-hear-critics");
   if (hearBtn) {
     hearBtn.addEventListener("click", () => handleHearCritics(hearBtn, critics));
@@ -299,6 +409,15 @@ async function handleTryOnClick(btn) {
   const resultEl = dayCard.querySelector(".tryon-result");
   const itemIds = JSON.parse(btn.dataset.items || "[]");
   const label = btn.dataset.label || "";
+
+  // No photo yet (and not the private demo link): ask for one, then continue automatically.
+  if (!state.bodyPhotoFile && !IS_DEMO_MODE) {
+    pendingTryOnRetryBtn = btn;
+    resultEl.hidden = false;
+    resultEl.innerHTML = `<div class="tryon-meta">Choose a full-body photo of you. It's remembered on this device only, never saved on our server.</div>`;
+    bodyPhotoInputEl.click();
+    return;
+  }
 
   btn.disabled = true;
   const origText = btn.textContent;
@@ -369,7 +488,15 @@ async function handleTryOnClick(btn) {
         }
       });
     }
-    scrollChat();
+    // Bring the whole day (outfit + try-on) into view, not the bottom of the chat
+    // (scroll inside the chat only, so the sticky header never covers it)
+    const log = dayCard.closest(".chat-log");
+    if (!chatScrollsInside()) {
+      dayCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (log) {
+      const top = dayCard.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop - 8;
+      log.scrollTo({ top, behavior: "smooth" });
+    }
   } catch (err) {
     resultEl.innerHTML = `<div class="gap-banner">Try-on failed: ${escapeHtml(err.message)}</div>`;
   } finally {
@@ -378,10 +505,62 @@ async function handleTryOnClick(btn) {
   }
 }
 
+/* --- MY TRY-ON PHOTO: kept on this device only (IndexedDB), never on the server --- */
+const PHOTO_DB = "closet-kaki";
+const PHOTO_KEY = "body-photo";
+
+function photoStore(mode) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open(PHOTO_DB, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("photos");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => resolve(open.result.transaction("photos", mode).objectStore("photos"));
+  });
+}
+
+async function saveBodyPhoto(file) {
+  try {
+    const store = await photoStore("readwrite");
+    store.put(file, PHOTO_KEY);
+  } catch (err) {
+    console.warn("Could not remember the photo on this device:", err);
+  }
+}
+
+async function loadBodyPhoto() {
+  try {
+    const store = await photoStore("readonly");
+    const req = store.get(PHOTO_KEY);
+    req.onsuccess = () => {
+      if (req.result && !state.bodyPhotoFile) {
+        state.bodyPhotoFile = req.result;
+        document.querySelectorAll(".btn-change-photo").forEach((b) => (b.textContent = "Change photo"));
+      }
+    };
+  } catch {
+    /* private browsing or storage blocked: user just uploads per visit */
+  }
+}
+
+async function forgetBodyPhoto() {
+  state.bodyPhotoFile = null;
+  try {
+    const store = await photoStore("readwrite");
+    store.delete(PHOTO_KEY);
+  } catch {}
+  document.querySelectorAll(".btn-change-photo").forEach((b) => (b.textContent = "Use my own photo"));
+  document.querySelectorAll(".btn-forget-photo").forEach((b) => (b.hidden = true));
+}
+
+loadBodyPhoto();
+
 bodyPhotoInputEl.addEventListener("change", () => {
   const file = bodyPhotoInputEl.files && bodyPhotoInputEl.files[0];
   if (!file) return;
+  bodyPhotoInputEl.value = ""; // so picking the same file again still fires
   state.bodyPhotoFile = file;
+  saveBodyPhoto(file);
+  document.querySelectorAll(".btn-forget-photo").forEach((b) => (b.hidden = false));
   document.querySelectorAll(".btn-change-photo").forEach((b) => (b.textContent = "Change photo"));
   if (pendingTryOnRetryBtn) {
     const btn = pendingTryOnRetryBtn;
@@ -390,7 +569,7 @@ bodyPhotoInputEl.addEventListener("change", () => {
   }
 });
 
-async function sendChat(messageText, { allowClientCache = true } = {}) {
+async function sendChat(messageText, { allowClientCache = true, autoTryOnPhoto = null } = {}) {
   if (state.busy) return;
   const msg = (messageText ?? chatInputEl.value).trim();
   const imgB64 = state.pendingPhotoB64;
@@ -401,7 +580,9 @@ async function sendChat(messageText, { allowClientCache = true } = {}) {
   photoPreviewBar.hidden = true;
   photoInputEl.value = "";
 
-  appendMessage("user", escapeHtml(msg || "📷 Photo attached"));
+  const userDisplay = msg || "📷 Photo attached";
+  appendMessage("user", escapeHtml(userDisplay));
+  recordChatEntry({ role: "user", text: userDisplay });
 
   // Instant <50ms render for preloaded demo chips (syncs session in background)
   const hit = allowClientCache && !imgB64 ? state.cachedPlans[normKey(msg)] : null;
@@ -409,8 +590,15 @@ async function sendChat(messageText, { allowClientCache = true } = {}) {
     const cachedCopy = { ...hit, cached: true };
     const reply = `Here's your verified outfit plan for ${cachedCopy.context?.location || "Singapore"} (overall ${cachedCopy.critics?.overall || "-"}/10).`;
     const msgEl = appendMessage("stylist", escapeHtml(reply));
-    msgEl.appendChild(renderPlanCard(cachedCopy, cachedCopy.timings));
+    const cardEl = renderPlanCard(cachedCopy, cachedCopy.timings);
+    msgEl.appendChild(cardEl);
+    recordChatEntry({ role: "stylist", text: reply, planData: cachedCopy, timings: cachedCopy.timings });
     scrollChat();
+    if (autoTryOnPhoto) {
+      state.bodyPhotoFile = autoTryOnPhoto;
+      const firstBtn = cardEl.querySelector(".btn-tryon");
+      if (firstBtn) handleTryOnClick(firstBtn);
+    }
     // Sync session memory in background so follow-up swaps work seamlessly
     fetch("/api/chat", {
       method: "POST",
@@ -444,10 +632,16 @@ async function sendChat(messageText, { allowClientCache = true } = {}) {
     const data = await res.json();
     stopTimer();
     loadingMsg.querySelector(".bubble").innerHTML = escapeHtml(data.reply);
+    loadingMsg.querySelector(".bubble").insertAdjacentHTML("afterend", modelChipsHtml(data.timings));
 
+    let firstTryOnBtn = null;
+    let savedPlanData = null;
     for (const card of data.cards || []) {
       if (card.type === "plan") {
-        loadingMsg.appendChild(renderPlanCard(card.data, data.timings));
+        savedPlanData = card.data;
+        const cardEl = renderPlanCard(card.data, data.timings);
+        loadingMsg.appendChild(cardEl);
+        if (!firstTryOnBtn) firstTryOnBtn = cardEl.querySelector(".btn-tryon");
       } else if (card.type === "new_item") {
         state.items.push(card.data);
         updateCounts();
@@ -463,7 +657,14 @@ async function sendChat(messageText, { allowClientCache = true } = {}) {
         loadingMsg.appendChild(note);
       }
     }
+    recordChatEntry({ role: "stylist", text: data.reply, planData: savedPlanData, timings: data.timings });
     scrollChat();
+    if (autoTryOnPhoto && firstTryOnBtn) {
+      state.bodyPhotoFile = autoTryOnPhoto;
+      setBusy(false);
+      handleTryOnClick(firstTryOnBtn);
+      return;
+    }
   } catch (err) {
     stopTimer();
     loadingMsg.querySelector(".bubble").innerHTML = `<strong>Error:</strong> ${escapeHtml(err.message)}`;
@@ -541,17 +742,13 @@ function renderWearingCard(data) {
        </div>`
     : "";
 
-  const traceSteps = timings
-    .map(
-      (t) =>
-        `<li><strong>${escapeHtml(t.step)}</strong> — <code>${escapeHtml(t.model)}</code> (${t.latency_ms} ms, ${escapeHtml(t.status)})</li>`
-    )
-    .join("");
+  const traceSteps = traceStepsHtml(timings);
 
   const card = document.createElement("div");
   card.className = "plan-card-wrap";
   card.innerHTML = `
     <p class="wearing-headline">${escapeHtml(data.summary)}</p>
+    ${modelChipsHtml(timings)}
     <div class="wearing-row">
       <div class="day-thumbs">${matchedHtml}</div>
       ${layerHtml}
@@ -585,59 +782,102 @@ function renderWearingCard(data) {
   return card;
 }
 
-/* --- VOICE INPUT (GEMINI 3.5 TRANSCRIBE) --- */
-micBtn.addEventListener("click", async () => {
-  if (state.busy) return;
-  if (mediaRecorder && mediaRecorder.state === "recording") {
-    mediaRecorder.stop();
-    return;
-  }
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    alert("Microphone recording is not supported in this browser.");
-    return;
-  }
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    audioChunks = [];
-    const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "";
-    mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
-    mediaRecorder.ondataavailable = (e) => {
-      if (e.data && e.data.size > 0) audioChunks.push(e.data);
-    };
-    mediaRecorder.onstop = async () => {
-      stream.getTracks().forEach((t) => t.stop());
-      micBtn.classList.remove("recording");
-      micBtn.textContent = "🎤";
-      const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
-      if (!blob.size) return;
+/* --- UNIFIED LIVE STYLIST (CAMERA + VOICE -> AUTO DRESS ME UP) --- */
+function captureCameraBlob() {
+  return new Promise((resolve) => {
+    if (!cameraStream || !cameraVideoEl.videoWidth) {
+      resolve(null);
+      return;
+    }
+    cameraCanvasEl.width = cameraVideoEl.videoWidth;
+    cameraCanvasEl.height = cameraVideoEl.videoHeight;
+    cameraCanvasEl.getContext("2d").drawImage(cameraVideoEl, 0, 0);
+    cameraCanvasEl.toBlob((blob) => resolve(blob), "image/jpeg", 0.9);
+  });
+}
 
-      chatInputEl.placeholder = "Transcribing your voice…";
-      setBusy(true);
-      try {
-        const fd = new FormData();
-        fd.append("audio", blob, "voice.webm");
-        const res = await fetch("/api/voice/transcribe", { method: "POST", body: fd });
-        if (!res.ok) throw new Error(await res.text());
-        const data = await res.json();
-        const text = (data.transcript || "").trim();
-        setBusy(false);
-        chatInputEl.placeholder = "Where are you going today?";
-        if (text) {
-          sendChat(text, { allowClientCache: true });
-        }
-      } catch (err) {
-        setBusy(false);
-        chatInputEl.placeholder = "Where are you going today?";
-        appendMessage("stylist", `<strong>Voice Error:</strong> ${escapeHtml(err.message)}`);
-      }
-    };
-    mediaRecorder.start();
-    micBtn.classList.add("recording");
-    micBtn.textContent = "⏹";
-  } catch (err) {
-    appendMessage("stylist", `<strong>Mic Error:</strong> ${escapeHtml(err.message)}`);
+function resetLiveTalkUI() {
+  if (recordTimerId) {
+    clearInterval(recordTimerId);
+    recordTimerId = null;
   }
-});
+  if (liveTalkBtn) {
+    liveTalkBtn.classList.remove("recording");
+    liveTalkBtn.textContent = "🎙️ Talk & Dress Me";
+  }
+  if (liveVoiceStatusEl) {
+    liveVoiceStatusEl.innerHTML = `Tap <strong>Talk &amp; Dress Me</strong> and ask e.g. <em>"What should I wear today for a date?"</em>`;
+  }
+}
+
+if (liveTalkBtn) {
+  liveTalkBtn.addEventListener("click", async () => {
+    if (state.busy) return;
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+      mediaRecorder.stop();
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      cameraErrorEl.hidden = false;
+      cameraErrorEl.textContent = "Microphone is not available in this browser.";
+      return;
+    }
+    cameraErrorEl.hidden = true;
+    try {
+      const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioChunks = [];
+      const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "";
+      mediaRecorder = mime ? new MediaRecorder(audioStream, { mimeType: mime }) : new MediaRecorder(audioStream);
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) audioChunks.push(e.data);
+      };
+      mediaRecorder.onstop = async () => {
+        audioStream.getTracks().forEach((t) => t.stop());
+        const snappedBlob = await captureCameraBlob();
+        resetLiveTalkUI();
+        stopCamera();
+
+        const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+        if (!audioBlob.size) return;
+
+        const transMsg = appendMessage("stylist", "<em>Transcribing your voice…</em>");
+        setBusy(true);
+        try {
+          const fd = new FormData();
+          fd.append("audio", audioBlob, "voice.webm");
+          const res = await fetch("/api/voice/transcribe", { method: "POST", body: fd });
+          if (!res.ok) throw new Error(await res.text());
+          const data = await res.json();
+          const text = (data.transcript || "").trim();
+          transMsg.remove();
+          setBusy(false);
+          if (!text) {
+            appendMessage("stylist", "I couldn't hear a request — try tapping <strong>Live Stylist</strong> again!");
+            return;
+          }
+          const photoFile = snappedBlob ? new File([snappedBlob], "live-mirror.jpg", { type: "image/jpeg" }) : null;
+          sendChat(text, { allowClientCache: false, autoTryOnPhoto: photoFile });
+        } catch (err) {
+          setBusy(false);
+          transMsg.querySelector(".bubble").innerHTML = `<strong>Voice Error:</strong> ${escapeHtml(err.message)}`;
+        }
+      };
+
+      mediaRecorder.start();
+      liveTalkBtn.classList.add("recording");
+      const startTs = Date.now();
+      liveTalkBtn.textContent = "⏹ Stop & Dress Me";
+      liveVoiceStatusEl.innerHTML = `<strong>● Listening…</strong> Speak now (0s) — tap <strong>Stop &amp; Dress Me</strong> when done.`;
+      recordTimerId = setInterval(() => {
+        const s = Math.floor((Date.now() - startTs) / 1000);
+        liveVoiceStatusEl.innerHTML = `<strong>● Listening…</strong> Speak now (${s}s) — tap <strong>Stop &amp; Dress Me</strong> when done.`;
+      }, 1000);
+    } catch (err) {
+      cameraErrorEl.hidden = false;
+      cameraErrorEl.textContent = `Mic permission blocked or unavailable: ${err.message}`;
+    }
+  });
+}
 
 async function submitWearingPhoto(file, labelName) {
   if (!file || state.busy) return;
@@ -659,6 +899,7 @@ async function submitWearingPhoto(file, labelName) {
     stopTimer();
     loadingMsg.querySelector(".bubble").innerHTML = escapeHtml(data.summary);
     loadingMsg.appendChild(renderWearingCard(data));
+    recordChatEntry({ role: "stylist", text: data.summary, wearingData: data });
     scrollChat();
   } catch (err) {
     stopTimer();
@@ -669,6 +910,10 @@ async function submitWearingPhoto(file, labelName) {
 }
 
 function stopCamera() {
+  if (mediaRecorder && mediaRecorder.state === "recording") {
+    try { mediaRecorder.stop(); } catch {}
+  }
+  resetLiveTalkUI();
   if (cameraStream) {
     cameraStream.getTracks().forEach((t) => t.stop());
     cameraStream = null;
@@ -832,4 +1077,5 @@ async function loadWardrobe() {
   }
 }
 
+restoreChat();
 loadWardrobe();
