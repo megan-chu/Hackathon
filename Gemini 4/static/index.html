@@ -7,16 +7,27 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23FECAC5'/%3E%3Cpath d='M32 16a5 5 0 1 1 5 5c-2 0-5 1.5-5 4v2M32 27 13 41.5c-2 1.5-1 4 1.5 4h35c2.5 0 3.5-2.5 1.5-4L32 27' fill='none' stroke='%23B4435A' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#FCEACE" />
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
   <header class="app-header">
     <div class="header-inner">
-      <div>
-        <h1>Closet Kaki</h1>
-        <p class="pitch">Dresses you for 33°C outside and 18°C aircon inside — only from clothes you own.</p>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="26" height="26"><path d="M32 14a5.5 5.5 0 1 1 5.5 5.5c-2.5 0-5.5 1.6-5.5 4.4v2.6M32 26.5 11.5 42c-2.2 1.7-1 4.5 1.7 4.5h37.6c2.7 0 3.9-2.8 1.7-4.5L32 26.5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <div class="brand-text">
+          <div class="brand-row">
+            <h1>Closet <span class="brand-accent">Kaki</span></h1>
+            <span class="brand-ko" lang="ko" title="closet friend">옷장 친구</span>
+          </div>
+          <p class="pitch">Dresses you for 33°C outside and 18°C aircon inside, only from clothes you own.</p>
+        </div>
       </div>
       <div class="header-badges">
+        <span class="badge badge-gemini">✦ Gemini 4</span>
         <span class="badge badge-sg">Singapore · 33°C out / 18°C aircon</span>
         <span class="badge badge-count" id="item-count-badge">Loading wardrobe…</span>
       </div>
@@ -26,46 +37,45 @@
   <main class="container">
     <!-- STYLIST CHAT -->
     <section class="chat-section">
-      <div class="chat-top-bar">
-        <div class="action-row-primary">
-          <button id="btn-today" class="btn-primary">Today's Outfit</button>
-          <button type="button" class="btn-primary" id="wearing-btn" title="Open Live Stylist camera & voice">
-            🎙️ Live Stylist (Cam + Voice)
-          </button>
-          <button type="button" id="clear-chat-btn" class="link-btn" style="margin-left:auto" title="Reset chat history">Clear chat</button>
-          <input type="file" id="wearing-input" accept="image/*" capture="user" hidden />
-          <input type="file" id="body-photo-input" accept="image/*" hidden />
-        </div>
-        <div class="action-row-chips">
-          <button class="chip" data-prompt="Please plan a 3d2n outfits for my Bali trip tomorrow">3D2N Bali tomorrow</button>
-          <button class="chip" data-prompt="Client meeting in the CBD, then hawker dinner">Client meeting + hawker</button>
-          <button class="chip" data-prompt="4 days in Tokyo in April, 1 work meeting, cabin bag only">4 days Tokyo (April)</button>
-          <button class="chip" data-prompt="Saturday brunch and a wedding dinner">Brunch + wedding dinner</button>
-        </div>
-      </div>
-
       <div id="chat-log" class="chat-log" aria-live="polite">
         <div class="msg msg-stylist">
-          <div class="bubble">Hi! Tap <strong>Today's Outfit</strong>, or tell me where you're going.</div>
+          <div class="bubble">Hi! Tap <strong>Today's outfit</strong>, pick a trip below, or tell me where you're going.</div>
         </div>
       </div>
 
-      <form id="chat-form" class="chat-input-bar">
-        <label class="icon-btn" title="Attach clothing photo to add to wardrobe">
-          📷
-          <input type="file" id="chat-photo-input" accept="image/*" hidden />
-        </label>
-        <input
-          type="text"
-          id="chat-input"
-          placeholder="Where are you going today?"
-          autocomplete="off"
-        />
-        <button type="submit" id="chat-send-btn" class="btn-send">Send</button>
-      </form>
-      <div id="photo-preview-bar" class="photo-preview-bar" hidden>
-        <span id="photo-preview-name"></span>
-        <button type="button" id="photo-clear-btn" class="link-btn">Remove</button>
+      <!-- ONE DOCK: every action lives here, next to where you type -->
+      <div class="composer">
+        <div class="composer-chips">
+          <button id="btn-today" type="button" class="chip chip-hero">✨ Today's outfit</button>
+          <button class="chip" type="button" data-prompt="Please plan a 3d2n outfits for my Bali trip tomorrow">3D2N Bali tomorrow</button>
+          <button class="chip" type="button" data-prompt="Client meeting in the CBD, then hawker dinner">Client meeting + hawker</button>
+          <button class="chip" type="button" data-prompt="4 days in Tokyo in April, 1 work meeting, cabin bag only">4 days Tokyo (April)</button>
+          <button class="chip" type="button" data-prompt="Saturday brunch and a wedding dinner">Brunch + wedding dinner</button>
+          <button type="button" id="clear-chat-btn" class="link-btn composer-clear" title="Start a new chat">New chat</button>
+        </div>
+
+        <form id="chat-form" class="chat-input-bar">
+          <label class="icon-btn" title="Add a clothing photo to your wardrobe">
+            📷
+            <input type="file" id="chat-photo-input" accept="image/*" hidden />
+          </label>
+          <input
+            type="text"
+            id="chat-input"
+            placeholder="Where are you going today?"
+            autocomplete="off"
+          />
+          <button type="button" class="btn-live" id="wearing-btn" title="Live Stylist: camera and voice">
+            <span aria-hidden="true">🎙️</span><span class="btn-live-text">Live Stylist</span>
+          </button>
+          <button type="submit" id="chat-send-btn" class="btn-send">Send</button>
+        </form>
+        <div id="photo-preview-bar" class="photo-preview-bar" hidden>
+          <span id="photo-preview-name"></span>
+          <button type="button" id="photo-clear-btn" class="link-btn">Remove</button>
+        </div>
+        <input type="file" id="wearing-input" accept="image/*" capture="user" hidden />
+        <input type="file" id="body-photo-input" accept="image/*" hidden />
       </div>
     </section>
 
@@ -107,6 +117,9 @@
       </div>
       <div id="live-voice-status" class="live-status-bar">
         Tap <strong>Talk &amp; Dress Me</strong> and ask e.g. <em>"What should I wear today for a date?"</em>
+      </div>
+      <div id="mic-meter" class="mic-meter" hidden>
+        <div id="mic-level" class="mic-level"></div>
       </div>
       <div id="camera-error" class="gap-banner" hidden></div>
       <div class="modal-actions">

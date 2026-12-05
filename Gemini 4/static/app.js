@@ -36,6 +36,8 @@ const cameraUploadBtn = document.getElementById("camera-upload-btn");
 const cameraCloseBtn = document.getElementById("camera-close-btn");
 const liveTalkBtn = document.getElementById("live-talk-btn");
 const liveVoiceStatusEl = document.getElementById("live-voice-status");
+const micMeterEl = document.getElementById("mic-meter");
+const micLevelEl = document.getElementById("mic-level");
 const clearChatBtn = document.getElementById("clear-chat-btn");
 
 let cameraStream = null;
@@ -43,6 +45,8 @@ let pendingTryOnRetryBtn = null;
 let mediaRecorder = null;
 let audioChunks = [];
 let recordTimerId = null;
+let meterRafId = null;
+let audioCtx = null;
 let chatHistoryEntries = [];
 
 const CHAT_STORE_KEY = "closet-kaki-chat-v1";
@@ -170,7 +174,14 @@ function chatScrollsInside() {
 
 function scrollChat() {
   if (chatScrollsInside()) {
-    chatLogEl.scrollTop = chatLogEl.scrollHeight;
+    // A long reply (an outfit plan) opens at its start so Day 1 is in view; short replies go to the bottom
+    const last = chatLogEl.lastElementChild;
+    if (last && last.offsetHeight > chatLogEl.clientHeight) {
+      const top = last.getBoundingClientRect().top - chatLogEl.getBoundingClientRect().top + chatLogEl.scrollTop - 8;
+      chatLogEl.scrollTo({ top, behavior: "smooth" });
+    } else {
+      chatLogEl.scrollTop = chatLogEl.scrollHeight;
+    }
   } else {
     // Phones: the page scrolls, so bring the start of the newest message into view
     const last = chatLogEl.lastElementChild;
@@ -329,6 +340,31 @@ function renderPlanCard(data, timingsOverride) {
     .filter((v, i, a) => a.indexOf(v) === i)
     .join(" → ");
 
+  // Group multi-day critics into clean 3-critic tabs (Style / Climate / Dress Code per day)
+  const criticGroups = [];
+  if (critics.length > 3) {
+    for (let i = 0; i < critics.length; i += 3) {
+      const dayIdx = Math.floor(i / 3);
+      const dayObj = (plan.days || [])[dayIdx];
+      const shortLabel = dayObj ? `Day ${dayIdx + 1}` : `Look ${dayIdx + 1}`;
+      criticGroups.push({ label: shortLabel, items: critics.slice(i, i + 3) });
+    }
+  } else if (critics.length) {
+    criticGroups.push({ label: "All", items: critics });
+  }
+  const dayTabsHtml =
+    criticGroups.length > 1
+      ? `<div class="critic-day-tabs" role="tablist">
+           ${criticGroups
+             .map(
+               (g, idx) =>
+                 `<button type="button" class="critic-day-tab${idx === 0 ? " active" : ""}" data-group="${idx}">${escapeHtml(g.label)}</button>`
+             )
+             .join("")}
+         </div>`
+      : "";
+  const initialCritics = criticGroups.length ? criticGroups[0].items : [];
+
   const card = document.createElement("div");
   card.className = "plan-card-wrap";
   card.innerHTML = `
@@ -344,11 +380,14 @@ function renderPlanCard(data, timingsOverride) {
     ${packingHtml}
     <div>
       <div class="critics-header-row">
-        <h5 class="panel-title">Fashion Critics · ${data.critics ? data.critics.overall : "-"}/10</h5>
+        <div style="display:flex;align-items:center;gap:0.65rem;flex-wrap:wrap;">
+          <h5 class="panel-title">Fashion Critics · ${data.critics ? data.critics.overall : "-"}/10</h5>
+          ${dayTabsHtml}
+        </div>
         <button type="button" class="btn-hear-critics">🔊 Hear the critics</button>
       </div>
       <div class="critics-audio-wrap" hidden></div>
-      <div class="critics-grid">${renderCriticsHtml(critics, beforeMap)}</div>
+      <div class="critics-grid">${renderCriticsHtml(initialCritics, beforeMap)}</div>
     </div>
     <div>
       <h5 class="panel-title">Rule Checker</h5>
@@ -359,6 +398,16 @@ function renderPlanCard(data, timingsOverride) {
       <ol class="trace-list">${traceSteps}</ol>
     </details>
   `;
+
+  let activeCriticGroupIdx = 0;
+  const criticsGridEl = card.querySelector(".critics-grid");
+  card.querySelectorAll(".critic-day-tab").forEach((tabBtn) => {
+    tabBtn.addEventListener("click", () => {
+      activeCriticGroupIdx = Number(tabBtn.dataset.group || 0);
+      card.querySelectorAll(".critic-day-tab").forEach((b) => b.classList.toggle("active", b === tabBtn));
+      criticsGridEl.innerHTML = renderCriticsHtml(criticGroups[activeCriticGroupIdx].items, beforeMap);
+    });
+  });
 
   card.querySelectorAll(".btn-tryon").forEach((btn) => {
     btn.addEventListener("click", () => handleTryOnClick(btn));
@@ -372,7 +421,10 @@ function renderPlanCard(data, timingsOverride) {
   card.querySelectorAll(".btn-forget-photo").forEach((b) => b.addEventListener("click", forgetBodyPhoto));
   const hearBtn = card.querySelector(".btn-hear-critics");
   if (hearBtn) {
-    hearBtn.addEventListener("click", () => handleHearCritics(hearBtn, critics));
+    hearBtn.addEventListener("click", () => {
+      const targetCritics = criticGroups.length ? criticGroups[activeCriticGroupIdx].items : critics;
+      handleHearCritics(hearBtn, targetCritics);
+    });
   }
 
   return card;
@@ -384,6 +436,8 @@ async function handleHearCritics(btn, critics) {
   btn.disabled = true;
   const orig = btn.textContent;
   btn.textContent = "🔊 Generating 3 voices…";
+  wrap.hidden = false;
+  wrap.innerHTML = `<div class="live-status-bar">⏳ Generating 3-voice critic dialogue (~8s)…</div>`;
   try {
     const res = await fetch("/api/voice/critics", {
       method: "POST",
@@ -392,11 +446,11 @@ async function handleHearCritics(btn, critics) {
     });
     if (!res.ok) throw new Error(await res.text());
     const data = await res.json();
-    wrap.hidden = false;
     wrap.innerHTML = `<audio controls autoplay src="${data.audio_data_url}"></audio>`;
+    const audioEl = wrap.querySelector("audio");
+    if (audioEl) audioEl.play().catch(() => {});
     btn.textContent = "🔊 Replay critics";
   } catch (err) {
-    wrap.hidden = false;
     wrap.innerHTML = `<div class="gap-banner">Audio failed: ${escapeHtml(err.message)}</div>`;
     btn.textContent = orig;
   } finally {
@@ -801,7 +855,18 @@ function resetLiveTalkUI() {
     clearInterval(recordTimerId);
     recordTimerId = null;
   }
+  if (meterRafId) {
+    cancelAnimationFrame(meterRafId);
+    meterRafId = null;
+  }
+  if (audioCtx) {
+    try { audioCtx.close(); } catch {}
+    audioCtx = null;
+  }
+  if (micMeterEl) micMeterEl.hidden = true;
+  if (micLevelEl) micLevelEl.style.width = "8%";
   if (liveTalkBtn) {
+    liveTalkBtn.disabled = false;
     liveTalkBtn.classList.remove("recording");
     liveTalkBtn.textContent = "🎙️ Talk & Dress Me";
   }
@@ -810,10 +875,37 @@ function resetLiveTalkUI() {
   }
 }
 
+function startMicMeter(stream) {
+  if (!micMeterEl || !micLevelEl) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    audioCtx = new AudioCtx();
+    const src = audioCtx.createMediaStreamSource(stream);
+    const analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    src.connect(analyser);
+    const dataArr = new Uint8Array(analyser.frequencyBinCount);
+    micMeterEl.hidden = false;
+    const tick = () => {
+      analyser.getByteFrequencyData(dataArr);
+      let sum = 0;
+      for (let i = 0; i < dataArr.length; i++) sum += dataArr[i];
+      const avg = sum / dataArr.length;
+      const pct = Math.min(100, Math.max(8, Math.round((avg / 90) * 100)));
+      micLevelEl.style.width = `${pct}%`;
+      meterRafId = requestAnimationFrame(tick);
+    };
+    tick();
+  } catch {}
+}
+
 if (liveTalkBtn) {
   liveTalkBtn.addEventListener("click", async () => {
     if (state.busy) return;
     if (mediaRecorder && mediaRecorder.state === "recording") {
+      liveTalkBtn.disabled = true;
+      liveTalkBtn.textContent = "⏳ Finishing…";
       mediaRecorder.stop();
       return;
     }
@@ -823,28 +915,37 @@ if (liveTalkBtn) {
       return;
     }
     cameraErrorEl.hidden = true;
+    liveTalkBtn.disabled = true;
+    liveTalkBtn.textContent = "⏳ Opening mic…";
+    liveVoiceStatusEl.innerHTML = "Requesting microphone permission…";
     try {
       const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       audioChunks = [];
-      const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "";
-      mediaRecorder = mime ? new MediaRecorder(audioStream, { mimeType: mime }) : new MediaRecorder(audioStream);
+      const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
+      const pickedMime = candidates.find((m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)) || "";
+      mediaRecorder = pickedMime ? new MediaRecorder(audioStream, { mimeType: pickedMime }) : new MediaRecorder(audioStream);
       mediaRecorder.ondataavailable = (e) => {
         if (e.data && e.data.size > 0) audioChunks.push(e.data);
       };
       mediaRecorder.onstop = async () => {
         audioStream.getTracks().forEach((t) => t.stop());
         const snappedBlob = await captureCameraBlob();
+        const finalMime = mediaRecorder.mimeType || pickedMime || "audio/webm";
+        const ext = finalMime.includes("mp4") ? "mp4" : "webm";
         resetLiveTalkUI();
         stopCamera();
 
-        const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
-        if (!audioBlob.size) return;
+        const audioBlob = new Blob(audioChunks, { type: finalMime });
+        if (audioBlob.size < 100) {
+          appendMessage("stylist", "Audio clip was too short — tap <strong>Live Stylist</strong> and speak for at least 1 second.");
+          return;
+        }
 
         const transMsg = appendMessage("stylist", "<em>Transcribing your voice…</em>");
         setBusy(true);
         try {
           const fd = new FormData();
-          fd.append("audio", audioBlob, "voice.webm");
+          fd.append("audio", audioBlob, `voice.${ext}`);
           const res = await fetch("/api/voice/transcribe", { method: "POST", body: fd });
           if (!res.ok) throw new Error(await res.text());
           const data = await res.json();
@@ -863,16 +964,19 @@ if (liveTalkBtn) {
         }
       };
 
-      mediaRecorder.start();
+      mediaRecorder.start(250);
+      startMicMeter(audioStream);
+      liveTalkBtn.disabled = false;
       liveTalkBtn.classList.add("recording");
       const startTs = Date.now();
-      liveTalkBtn.textContent = "⏹ Stop & Dress Me";
-      liveVoiceStatusEl.innerHTML = `<strong>● Listening…</strong> Speak now (0s) — tap <strong>Stop &amp; Dress Me</strong> when done.`;
+      liveTalkBtn.textContent = "🔴 Stop & Dress Me (0s)";
+      liveVoiceStatusEl.innerHTML = `<strong>● RECORDING — speak now!</strong> Tap the red button when done.`;
       recordTimerId = setInterval(() => {
         const s = Math.floor((Date.now() - startTs) / 1000);
-        liveVoiceStatusEl.innerHTML = `<strong>● Listening…</strong> Speak now (${s}s) — tap <strong>Stop &amp; Dress Me</strong> when done.`;
+        liveTalkBtn.textContent = `🔴 Stop & Dress Me (${s}s)`;
       }, 1000);
     } catch (err) {
+      resetLiveTalkUI();
       cameraErrorEl.hidden = false;
       cameraErrorEl.textContent = `Mic permission blocked or unavailable: ${err.message}`;
     }
