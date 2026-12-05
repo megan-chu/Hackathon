@@ -126,6 +126,28 @@ CHAT_TOOLS = [
 ]
 
 
+def _build_plan_reply(plan_result: dict[str, Any]) -> str:
+    """Build a crisp 1-2 sentence reply in Python without an extra Gemini call."""
+    ctx = plan_result.get("context") or {}
+    loc = ctx.get("location") or "Singapore"
+    tmin, tmax = ctx.get("temp_c_min"), ctx.get("temp_c_max")
+    indoor = ctx.get("indoor") or "aircon"
+    score = (plan_result.get("critics") or {}).get("overall", "-")
+    repaired = plan_result.get("repaired_rounds", 0)
+    gaps = (plan_result.get("plan") or {}).get("gaps") or []
+
+    temp_str = f"{tmin}–{tmax}°C" if tmin is not None and tmax is not None else "warm weather"
+    indoor_str = "cold aircon indoors" if indoor == "aircon" else f"{indoor} indoors"
+    line1 = f"Dressed you for {loc} ({temp_str}, {indoor_str}) — critics scored it {score}/10."
+    if gaps:
+        line2 = f" Note: {gaps[0]}"
+    elif repaired > 0:
+        line2 = f" Repaired in {repaired} round{'s' if repaired > 1 else ''} so every rule passes."
+    else:
+        line2 = ""
+    return (line1 + line2).strip()
+
+
 def get_session(session_id: str) -> dict[str, Any]:
     if session_id not in _SESSIONS:
         _SESSIONS[session_id] = {
@@ -332,25 +354,30 @@ def handle_chat_turn(
                 "result": json.dumps(summary, ensure_ascii=False),
             })
 
-        # Follow-up short stylist reply (1-2 sentences) grounded in tool results
-        t1 = time.perf_counter()
-        try:
-            followup = client.interactions.create(
-                model=FAST_MODEL,
-                system_instruction=CHAT_PROMPT,
-                previous_interaction_id=interaction.id,
-                input=fn_results,
-                tools=CHAT_TOOLS,
-                generation_config={"thinking_level": FAST_THINKING_LEVEL},
-                store=False,
-            )
-            lat2 = int((time.perf_counter() - t1) * 1000)
-            print(f"[GEMINI] step=Stylist Chat (Reply) model={FAST_MODEL} latency={lat2}ms status=ok", flush=True)
-            timings.append({"step": "Stylist Chat (Reply)", "model": FAST_MODEL, "latency_ms": lat2, "status": "ok"})
-            reply_text = (followup.output_text or "").strip() or "Here's your verified outfit plan!"
-        except Exception as exc:
-            print(f"[GEMINI] step=Stylist Chat (Reply) fallback: {exc}", flush=True)
-            reply_text = "Here's your verified outfit plan — checked for Singapore weather and aircon!"
+        # Skip extra Gemini reply call when a plan card was returned (saves ~2.5-4s)
+        plan_cards = [c for c in cards if c.get("type") == "plan"]
+        if plan_cards:
+            reply_text = _build_plan_reply(plan_cards[-1]["data"])
+        else:
+            # Keep Gemini reply for non-plan tools
+            t1 = time.perf_counter()
+            try:
+                followup = client.interactions.create(
+                    model=FAST_MODEL,
+                    system_instruction=CHAT_PROMPT,
+                    previous_interaction_id=interaction.id,
+                    input=fn_results,
+                    tools=CHAT_TOOLS,
+                    generation_config={"thinking_level": FAST_THINKING_LEVEL},
+                    store=False,
+                )
+                lat2 = int((time.perf_counter() - t1) * 1000)
+                print(f"[GEMINI] step=Stylist Chat (Reply) model={FAST_MODEL} latency={lat2}ms status=ok", flush=True)
+                timings.append({"step": "Stylist Chat (Reply)", "model": FAST_MODEL, "latency_ms": lat2, "status": "ok"})
+                reply_text = (followup.output_text or "").strip() or "Done!"
+            except Exception as exc:
+                print(f"[GEMINI] step=Stylist Chat (Reply) fallback: {exc}", flush=True)
+                reply_text = "All set — check the card below!"
 
     if not reply_text:
         reply_text = "Ask me what to wear today or where you're travelling next!"

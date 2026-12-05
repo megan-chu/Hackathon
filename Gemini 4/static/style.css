@@ -277,6 +277,33 @@ body {
   transition: background 150ms ease;
 }
 .icon-btn:hover { background: var(--sky); }
+.icon-btn.recording { background: var(--primary); color: #FFFFFF; border-color: var(--primary); }
+
+.critics-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+}
+.critics-header-row .panel-title { margin: 0; }
+
+.btn-hear-critics {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--blush);
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, transform 150ms ease;
+}
+.btn-hear-critics:hover { background: var(--blush); }
+.btn-hear-critics:disabled { opacity: 0.55; cursor: not-allowed; }
+.critics-audio-wrap { margin-bottom: 0.6rem; }
+.critics-audio-wrap audio { width: 100%; height: 36px; border-radius: 999px; }
 
 .photo-preview-bar {
   display: flex;
@@ -461,6 +488,37 @@ body {
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
 }
+/* Try-On before / after, side by side (stays two-up on phones) */
+.tryon-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 640px;
+  align-self: center;
+}
+.tryon-compare figure { margin: 0; position: relative; }
+.tryon-result .tryon-compare img {
+  max-width: none;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  padding: 0;
+}
+.tryon-compare figcaption {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--text);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.tryon-compare figure:last-child figcaption { background: var(--primary); color: #fff; }
+
 .tryon-meta {
   display: flex;
   flex-wrap: wrap;

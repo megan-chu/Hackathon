@@ -37,8 +37,8 @@ def save_tryon_fallback(image_data_url: str, item_ids: list[str], label: str = "
     return {"saved": True, "item_ids": item_ids}
 
 
-def run_try_on(body_photo_bytes: bytes, item_ids: list[str]) -> dict[str, Any]:
-    """Generate a virtual try-on image in memory; fall back to demo_cache.json on failure."""
+def run_try_on(body_photo_bytes: bytes, item_ids: list[str], *, allow_cache_fallback: bool = False) -> dict[str, Any]:
+    """Generate a virtual try-on image in memory; only fall back to demo_cache.json if explicitly allowed."""
     item_paths: list[Path] = []
     for iid in item_ids:
         p = THUMBS_DIR / f"{iid}.jpg"
@@ -64,20 +64,21 @@ def run_try_on(body_photo_bytes: bytes, item_ids: list[str]) -> dict[str, Any]:
             "timing": meta,
         }
     except Exception as exc:
-        cache = load_demo_cache()
-        cached_tryon = cache.get("tryon")
-        if cached_tryon and cached_tryon.get("image_data_url"):
-            print(f"[TRYON] Live generation failed ({exc}); serving cached demo fallback.", flush=True)
-            return {
-                "image_data_url": cached_tryon["image_data_url"],
-                "cached": True,
-                "item_ids": cached_tryon.get("item_ids", item_ids),
-                "timing": {
-                    "step": "Try-On (Cached Fallback)",
-                    "model": "demo_cache",
-                    "latency_ms": 0,
-                    "status": "cached",
-                },
-                "error_detail": str(exc),
-            }
+        if allow_cache_fallback:
+            cache = load_demo_cache()
+            cached_tryon = cache.get("tryon")
+            if cached_tryon and cached_tryon.get("image_data_url"):
+                print(f"[TRYON] Live generation failed ({exc}); serving cached demo fallback.", flush=True)
+                return {
+                    "image_data_url": cached_tryon["image_data_url"],
+                    "cached": True,
+                    "item_ids": cached_tryon.get("item_ids", item_ids),
+                    "timing": {
+                        "step": "Try-On (Cached Fallback)",
+                        "model": "demo_cache",
+                        "latency_ms": 0,
+                        "status": "cached",
+                    },
+                    "error_detail": str(exc),
+                }
         raise

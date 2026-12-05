@@ -55,7 +55,52 @@ CONTEXT_PARSE_PROMPT = """Convert this weather summary into JSON matching the sc
 (location, dates, temp_c_min, temp_c_max, rain_chance, humidity, indoor: "aircon"|"heated"|"none", notes).
 Summary: {summary}"""
 
-PLANNER_PROMPT = """You are a practical personal stylist for someone living in Singapore. You may ONLY use items from this wardrobe
+STYLE_GUIDE = """STYLE: soft, minimal Korean / East Asian aesthetic (think Seoul street style and a clean lookbook),
+adapted to Singapore heat. Effortless and polished, never costume-y.
+- Palette: tonal neutrals (ivory, cream, white, beige, oatmeal, brown, grey, charcoal, black, navy). Build each outfit
+  tone-on-tone (cream + beige + brown, black + charcoal, white + navy). At most 3 colours and ONE soft accent
+  (e.g. lilac, sage, pale blue).
+- One pattern per outfit, at most. A patterned piece (stripes, florals, argyle, prints) is the statement; keep
+  everything else solid and quiet.
+- Proportions: relaxed or oversized top with a slim or straight bottom, OR a fitted top (knit polo, slim knit) with a
+  wide or flowy bottom (wide trousers, A-line or midi skirt). Define the waist: front-tuck tops into skirts and
+  high-waisted trousers.
+- Layering for aircon: prefer a light button-up shirt worn OPEN over a knit, tank or crop top. A chunky or patterned
+  cardigan is a statement piece: only over a fully solid, neutral outfit, worn on or draped over the shoulders.
+- Shoes: slingbacks or loafers lift smart outfits; clean white sneakers suit casual looks and skirts; sandals for
+  weekends. Never heels with sporty pieces.
+- Accessories: a silk scarf tied at the neck, as a hair ribbon or on a bag strap adds polish.
+- Avoid: two patterns together; sporty pieces (leggings, graphic tees) with smart pieces; too many colours; looks
+  that read dated or mismatched.
+- Every outfit gets ONE styling move in its "why" (front-tuck, wear the shirt open, roll the sleeves, drape the
+  cardigan, tie the scarf).
+- Every garment, layer, shoe or scarf you mention in "why" MUST be in that outfit's items list (by id). Never mention
+  an item you didn't include.
+
+KOREAN COOL-GIRL FORMULAS (prefer these when they fit the occasion):
+1. High waist + volume on top: an oversized or relaxed top with high-waisted bottoms makes legs look longer.
+   Owned: relaxed tops (item-01 striped shirt, item-02 white blouse, item-07 cream polo, item-24 navy tee)
+   tucked or half-tucked into high-waisted jeans (item-18) or a skirt (item-16, item-29).
+2. Skirt + sneakers ("school-girl cute"): a short or A-line skirt with a pastel or white top and clean sneakers.
+   Owned: white tiered skirt (item-29) + lilac polo (item-04) or white crop top (item-15) + white sneakers (item-30).
+3. The shirt as a layer: a striped or checked shirt can be tucked in, worn open as outerwear (our aircon layer),
+   or tied around the waist. Owned: item-26 cream striped shirt, item-01 striped shirt, item-22 charcoal shirt.
+4. Dress over a fitted top: layer a strappy or low-cut dress over a fitted top. Very Korean, and it covers the
+   shoulders for aircon. Owned: navy floral maxi dress (item-27) over the black knit top (item-13), the white
+   blouse (item-14) or the beige knit top (item-12).
+5. Soft top + denim: a delicate or ruffled top balances denim (feminine + street).
+   Owned: white popover blouse with ruffled sleeves (item-02) + jeans (item-18) or denim shorts (item-28).
+6. Feminine dress, dressed down: a floral or pastel dress with white sneakers, not heels, for day.
+   Owned: item-27 + item-30.
+7. Sneakers finish casual looks: clean lifestyle sneakers (item-30) with skirts, oversized tops and denim.
+
+GAPS TO FLAG HONESTLY (in "gaps", never pretend): this wardrobe has no lightweight blazer (the Korean way to
+smarten a skirt for work), no hoodie and no mini skirt. When a look would need one, suggest it as a gap.
+
+STYLE CRITIC: score higher when an outfit uses one of these formulas well, and lower for flat outfits with no
+proportion play (e.g. a loose top over loose bottoms with nothing tucked)."""
+
+PLANNER_PROMPT = """You are a Seoul-trained personal stylist dressing someone who lives in Singapore. You may ONLY use items from this wardrobe
 (by id). Never invent items.
 
 WARDROBE (JSON): {wardrobe_tags}
@@ -73,7 +118,9 @@ Plan outfits for the request:
 - For trips: also return a packing_list that is as SMALL as possible, re-using versatile pieces across days, but
   never the same top or bottom on consecutive days. Respect any luggage limit in the request.
 - Prefer items from the bucket that matches the occasion (Daily / Work / Travel OOTD), but you may mix buckets.
-- For each outfit give a short, friendly "why" (max 20 words) that mentions the weather or aircon when relevant.
+- For each outfit give a short, friendly "why" (max 25 words): the styling move, plus the weather or aircon when relevant.
+
+""" + STYLE_GUIDE + """
 
 Return JSON matching the plan schema."""
 
@@ -86,7 +133,8 @@ OUTFIT(S) (item tags): {outfits}
 WARDROBE AVAILABLE FOR SWAPS (ids + short descriptions): {wardrobe_short}
 
 Critics:
-1. "Style Critic": colour harmony, proportions, layering, shoes, overall polish.
+1. "Style Critic": a Seoul stylist's eye: tonal palette, one pattern max, balanced proportions, clean layering,
+   shoes, overall polish. Score clashes, pattern-on-pattern and dated combinations low (4 or below).
 2. "Climate Critic": heat, humidity, sweat, rain, walking to the MRT, freezing aircon indoors.
 3. "Dress Code Critic": is it right for the occasion (client meeting, wedding, hawker dinner, flight, interview)?
 
@@ -94,6 +142,8 @@ For EACH outfit and EACH critic return:
 - score: integer 1–10 (be honest; 6 means acceptable, 9+ means genuinely great)
 - verdict: one punchy, specific sentence (max 18 words), a little witty but kind
 - suggestion: one concrete swap or addition using an item id from the wardrobe, or "none"
+
+""" + STYLE_GUIDE + """
 
 Return JSON matching the critics schema."""
 
@@ -107,11 +157,16 @@ WARDROBE: {wardrobe_tags}
 CONTEXT: {context}
 
 Rules: only use wardrobe item ids; keep the same days and occasions; update each "why".
+
+""" + STYLE_GUIDE + """
+
 Return the corrected plan as JSON matching the plan schema."""
 
 TRYON_PROMPT = """Edit the first image (a full-body photo of a person) so that the person is wearing exactly the clothing items shown in
 the other images. Keep the person's face, hair, body shape, skin tone, pose and the background unchanged. Match each
-garment's colour, pattern, fabric and fit faithfully. Realistic photo, natural lighting, no extra accessories, no text."""
+garment's colour, pattern, fabric and fit faithfully. Style it neatly, like a clean Korean lookbook photo: tops
+front-tucked into skirts and high-waisted trousers, light shirts worn open as a layer. Realistic photo, natural
+lighting, no extra accessories, no text."""
 
 WEARING_PROMPT = """Image 1 is a live photo of a person. Image 2 is a numbered contact sheet of their wardrobe; the numbers match these
 ids: {id_map}. Tags: {wardrobe_short}

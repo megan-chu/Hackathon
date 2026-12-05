@@ -1,11 +1,12 @@
 """Core outfit planning pipeline for Closet Kaki.
 
-Optimized for <40s live latency:
+Optimized for <20s (local) / <30s (trip) live latency:
 - Skips Google Search grounding for Singapore/today requests (uses SINGAPORE_DEFAULT_CONTEXT)
+- Uses WEATHER_MODEL (gemini-3.5-flash-lite) + 30-min in-memory weather cache for trips
 - Uses thinking_level="low" for Neon Planner/Fixer
-- Runs deterministic Rule Checker FIRST (fixes hard rules before calling critics)
-- Runs 3 Fashion Critics on Hydrogen (fast) — re-runs only if a critic scores < 6
-- Serves pre-cached demo chip results instantaneously from data/demo_cache.json
+- Runs deterministic Rule Checker + Python auto_fix() BEFORE calling Neon Fixer
+- Runs 3 Fashion Critics on Hydrogen (fast) — keeps critic-repair round (< 6 -> Neon Fixer)
+- Serves pre-cached demo chip results from data/demo_cache.json when use_cache=True
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ import re
 import time
 from typing import Any
 
-from app.checks import failure_notes, has_failures, mark_fixed, run_checks
+from app.checks import WORK_WORDS, failure_notes, has_failures, mark_fixed, run_checks
 from app.config import (
     CRITIC_PASS_SCORE,
     DEEP_MODEL,
@@ -26,6 +27,7 @@ from app.config import (
     MAX_REPAIR_ROUNDS,
     SINGAPORE_DEFAULT_CONTEXT,
     SMART_MODEL,
+    WEATHER_MODEL,
 )
 from app.gemini import generate_grounded, generate_json
 from app.prompts import (
@@ -46,6 +48,10 @@ FOREIGN_TRIP_RE = re.compile(
     re.I,
 )
 
+# 30-minute in-memory weather cache keyed by normalised request text
+_WEATHER_CACHE: dict[str, tuple[float, WeatherContext]] = {}
+_WEATHER_TTL_SEC = 30 * 60
+
 
 def is_hard_trip(request: str) -> bool:
     return bool(HARD_TRIP_RE.search(request or ""))
@@ -60,7 +66,7 @@ def extract_item_limit(request: str) -> int | None:
     m = ITEM_LIMIT_RE.search(request or "")
     if m:
         val = int(m.group(1))
-        if 2 <= val <= 34:
+        if 2 <= val <= 40:
             return val
     return None
 
@@ -183,12 +189,137 @@ def _describe_outfits(plan: dict, items_by_id: dict[str, dict]) -> str:
     return json.dumps(out, ensure_ascii=False)
 
 
+def auto_fix(
+    plan: OutfitPlan | dict,
+    checks: list[dict],
+    items_by_id: dict[str, dict],
+    context: WeatherContext | dict,
+) -> tuple[OutfitPlan, bool, list[str]]:
+    """Deterministically fix simple rule failures in Python before calling Neon Fixer.
+
+    Handles: aircon_layer, shoes, warm_layer.
+    """
+    plan_dict = copy.deepcopy(plan.model_dump() if hasattr(plan, "model_dump") else dict(plan))
+    failed_ids = {c["id"] for c in checks if c.get("status") == "fail"}
+    if not (failed_ids & {"aircon_layer", "shoes", "warm_layer"}):
+        return OutfitPlan(**plan_dict), False, []
+
+    all_items = list(items_by_id.values())
+    packing = list(plan_dict.get("packing_list") or [])
+    changed = False
+    notes: list[str] = []
+
+    def _add_to_day(day: dict, item: dict, is_layer: bool = False) -> None:
+        nonlocal changed
+        if item["id"] not in day["items"]:
+            day["items"].append(item["id"])
+            changed = True
+        if is_layer and not day.get("layer"):
+            day["layer"] = item["id"]
+        if packing and item["id"] not in packing:
+            packing.append(item["id"])
+
+    for day in plan_dict.get("days", []):
+        worn_ids = set(day.get("items") or [])
+        worn = [items_by_id[x] for x in day.get("items", []) if x in items_by_id]
+        is_work = bool(WORK_WORDS.search(f"{day.get('occasion', '')} {day.get('label', '')}"))
+        smart = is_work or any(
+            i.get("formality") != "casual" for i in worn if i.get("category") in ("top", "bottom", "dress")
+        )
+
+        # 1. Missing aircon_layer -> reuse _suggest_layer logic from app/wearing.py
+        if "aircon_layer" in failed_ids:
+            has_ac = any(bool(i.get("aircon_layer")) or i.get("category") == "outerwear" for i in worn)
+            if not has_ac:
+                options = [
+                    i for i in all_items
+                    if (i.get("aircon_layer") or i.get("category") == "outerwear") and i["id"] not in worn_ids
+                ]
+                options.sort(
+                    key=lambda i: (
+                        (i.get("formality") != "casual") != smart,
+                        i.get("category") != "outerwear",
+                        -(i.get("warmth") or 0),
+                    )
+                )
+                if options:
+                    chosen = options[0]
+                    _add_to_day(day, chosen, is_layer=True)
+                    worn.append(chosen)
+                    worn_ids.add(chosen["id"])
+                    notes.append(f"Added aircon layer {chosen['id']} to {day.get('label')}")
+
+        # 2. Missing shoes -> best shoes matching day's formality
+        if "shoes" in failed_ids:
+            has_shoes = any(i.get("category") == "shoes" for i in worn)
+            if not has_shoes:
+                shoe_opts = [i for i in all_items if i.get("category") == "shoes" and i["id"] not in worn_ids]
+                shoe_opts.sort(
+                    key=lambda i: (
+                        (i.get("formality") != "casual") != smart,
+                        not bool(i.get("walk_ok")),
+                    )
+                )
+                if shoe_opts:
+                    chosen = shoe_opts[0]
+                    _add_to_day(day, chosen, is_layer=False)
+                    worn.append(chosen)
+                    worn_ids.add(chosen["id"])
+                    notes.append(f"Added shoes {chosen['id']} to {day.get('label')}")
+
+        # 3. Missing warm_layer -> warmest outerwear or mid layer
+        if "warm_layer" in failed_ids:
+            has_warm = any(
+                i.get("category") == "outerwear"
+                or (i.get("layer_role") in ("mid", "outer") and i.get("category") != "accessory")
+                for i in worn
+            )
+            if not has_warm:
+                warm_opts = [
+                    i for i in all_items
+                    if (
+                        i.get("category") == "outerwear"
+                        or (i.get("layer_role") in ("mid", "outer") and i.get("category") != "accessory")
+                    )
+                    and i["id"] not in worn_ids
+                ]
+                warm_opts.sort(
+                    key=lambda i: (
+                        i.get("category") != "outerwear",
+                        -(i.get("warmth") or 0),
+                        (i.get("formality") != "casual") != smart,
+                    )
+                )
+                if warm_opts:
+                    chosen = warm_opts[0]
+                    _add_to_day(day, chosen, is_layer=True)
+                    worn.append(chosen)
+                    worn_ids.add(chosen["id"])
+                    notes.append(f"Added warm layer {chosen['id']} to {day.get('label')}")
+
+    if packing:
+        plan_dict["packing_list"] = packing
+
+    return OutfitPlan(**plan_dict), changed, notes
+
+
 def run_context_agent(request: str) -> tuple[WeatherContext, list[dict]]:
-    """Agent 2 (Weather Scout): fast SG default for local requests, Google Search for trips."""
+    """Agent 2 (Weather Scout): SG default shortcut + 30-min cache + WEATHER_MODEL (Flash-Lite)."""
     if is_singapore_local(request):
         return WeatherContext(**SINGAPORE_DEFAULT_CONTEXT), [{
             "step": "Weather Scout (SG Fast Default)",
             "model": "singapore-default",
+            "latency_ms": 0,
+            "status": "ok",
+        }]
+
+    key = _norm_key(request)
+    now = time.time()
+    cached_entry = _WEATHER_CACHE.get(key)
+    if cached_entry and (now - cached_entry[0]) < _WEATHER_TTL_SEC:
+        return cached_entry[1], [{
+            "step": "Weather Scout (Cache)",
+            "model": "memory-cache",
             "latency_ms": 0,
             "status": "ok",
         }]
@@ -199,16 +330,17 @@ def run_context_agent(request: str) -> tuple[WeatherContext, list[dict]]:
         summary, m1 = generate_grounded(
             "Weather Scout (Search)",
             CONTEXT_PROMPT.format(request=request, today=today_str),
-            model=FAST_MODEL,
+            model=WEATHER_MODEL,
         )
         timings.append(m1)
         ctx, m2 = generate_json(
             "Weather Scout (Parse)",
             CONTEXT_PARSE_PROMPT.format(summary=summary),
             WeatherContext,
-            model=FAST_MODEL,
+            model=WEATHER_MODEL,
         )
         timings.append(m2)
+        _WEATHER_CACHE[key] = (now, ctx)
         return ctx, timings
     except Exception as exc:
         print(f"[PIPELINE] Weather Scout fallback to SG defaults: {exc}", flush=True)
@@ -249,7 +381,7 @@ def run_critics(
     request: str,
     wardrobe_items: list[dict],
 ) -> tuple[CriticsPanel, dict]:
-    """Agents 4-6 (Style, Climate, Dress Code Critics) on Hydrogen for fast <4s scoring."""
+    """Agents 4-6 (Style, Climate, Dress Code Critics) on Hydrogen for fast ~4s scoring."""
     plan_dict = plan.model_dump() if hasattr(plan, "model_dump") else dict(plan)
     ctx_dict = context.model_dump() if hasattr(context, "model_dump") else dict(context)
     items_by_id = {i["id"]: i for i in wardrobe_items}
@@ -313,7 +445,7 @@ def run_plan_pipeline(
     feedback: str | None = None,
     use_cache: bool = True,
 ) -> dict[str, Any]:
-    """Fast plan -> Rule Checker first -> Fixer (if needed) -> 3 Critics -> optional critic repair."""
+    """Fast plan -> Rule Checker -> Python auto-fix -> Neon Fixer (if needed) -> 3 Critics -> optional critic repair."""
     if use_cache and not existing_plan and not feedback:
         cached = _load_cached_plan(request)
         if cached:
@@ -325,7 +457,7 @@ def run_plan_pipeline(
     timings: list[dict] = []
     item_limit = extract_item_limit(request)
 
-    # Step 1: Context (Weather Scout — instant SG default for local requests, Search for trips)
+    # Step 1: Context (Weather Scout — SG shortcut, 30-min cache, or Flash-Lite Search)
     if existing_context:
         context = WeatherContext(**existing_context)
     else:
@@ -353,14 +485,13 @@ def run_plan_pipeline(
             )
             timings.append(m_plan)
         except Exception as exc:
-            # Fallback to cached plan if live Gemini fails (e.g. Today's Outfit resilience)
             fallback = _load_cached_plan(request) or _load_any_cached_plan()
             if fallback:
                 print(f"[PIPELINE] Live planner failed ({exc}); serving cached fallback.", flush=True)
                 return fallback
             raise
 
-    # Step 3: Deterministic Rule Checker FIRST (0ms, no LLM)
+    # Step 3a: Deterministic Rule Checker FIRST (0ms)
     t_rc = time.perf_counter()
     checks = run_checks(plan_obj, items_by_id, context, item_limit=item_limit)
     timings.append({
@@ -373,9 +504,27 @@ def run_plan_pipeline(
     rounds: list[dict[str, Any]] = [{"round": 0, "checks": checks, "critics": None}]
     repaired_rounds = 0
 
-    # Repair hard rule failures BEFORE calling critics (saves an entire critics call!)
-    while has_failures(checks) and repaired_rounds < MAX_REPAIR_ROUNDS:
+    # Step 3b: Python auto-fix for simple missing items (aircon_layer, shoes, warm_layer)
+    if has_failures(checks):
+        t_af = time.perf_counter()
+        plan_obj, did_fix, af_notes = auto_fix(plan_obj, checks, items_by_id, context)
+        if did_fix:
+            raw_checks = run_checks(plan_obj, items_by_id, context, item_limit=item_limit)
+            checks = mark_fixed(checks, raw_checks)
+            repaired_rounds += 1
+            timings.append({
+                "step": "Rule Checker auto-fix (Python)",
+                "model": "deterministic",
+                "latency_ms": int((time.perf_counter() - t_af) * 1000),
+                "status": "fixed" if not has_failures(checks) else "partial",
+            })
+            rounds.append({"round": repaired_rounds, "checks": checks, "critics": None})
+
+    # Step 3c: Neon Fixer ONLY for remaining hard failures (item limits, repeats, formality, unknown items)
+    neon_repairs = 0
+    if has_failures(checks) and repaired_rounds < MAX_REPAIR_ROUNDS:
         repaired_rounds += 1
+        neon_repairs += 1
         plan_obj, m_fix = run_repair(
             plan_obj,
             failed_checks=failure_notes(checks),
@@ -404,11 +553,12 @@ def run_plan_pipeline(
     initial_critics = critics.model_dump()
     before_critics = None
 
-    # Only run a critic repair round if a critic scored < 6 and repair budget remains
+    # Step 5: Critic-repair round if any critic < 6 (at most 1 Neon Fixer per plan in normal cases)
     low_notes = _low_critic_notes(critics)
-    if low_notes and repaired_rounds < MAX_REPAIR_ROUNDS:
+    if low_notes and repaired_rounds < MAX_REPAIR_ROUNDS and neon_repairs < 1:
         before_critics = initial_critics
         repaired_rounds += 1
+        neon_repairs += 1
         plan_obj, m_fix = run_repair(
             plan_obj,
             failed_checks=failure_notes(checks),

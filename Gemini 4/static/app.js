@@ -1,3 +1,5 @@
+const IS_DEMO_MODE = new URLSearchParams(window.location.search).get("demo") === "kaki";
+
 const state = {
   items: [],
   activeBucket: "All",
@@ -32,9 +34,12 @@ const cameraErrorEl = document.getElementById("camera-error");
 const cameraSnapBtn = document.getElementById("camera-snap-btn");
 const cameraUploadBtn = document.getElementById("camera-upload-btn");
 const cameraCloseBtn = document.getElementById("camera-close-btn");
+const micBtn = document.getElementById("mic-btn");
 
 let cameraStream = null;
 let pendingTryOnRetryBtn = null;
+let mediaRecorder = null;
+let audioChunks = [];
 
 function escapeHtml(str) {
   return String(str ?? "")
@@ -229,7 +234,11 @@ function renderPlanCard(data, timingsOverride) {
     <div class="days-grid">${daysHtml}</div>
     ${packingHtml}
     <div>
-      <h5 class="panel-title">Fashion Critics · ${data.critics ? data.critics.overall : "-"}/10</h5>
+      <div class="critics-header-row">
+        <h5 class="panel-title">Fashion Critics · ${data.critics ? data.critics.overall : "-"}/10</h5>
+        <button type="button" class="btn-hear-critics">🔊 Hear the critics</button>
+      </div>
+      <div class="critics-audio-wrap" hidden></div>
       <div class="critics-grid">${renderCriticsHtml(critics, beforeMap)}</div>
     </div>
     <div>
@@ -251,8 +260,38 @@ function renderPlanCard(data, timingsOverride) {
       bodyPhotoInputEl.click();
     });
   });
+  const hearBtn = card.querySelector(".btn-hear-critics");
+  if (hearBtn) {
+    hearBtn.addEventListener("click", () => handleHearCritics(hearBtn, critics));
+  }
 
   return card;
+}
+
+async function handleHearCritics(btn, critics) {
+  if (!critics || !critics.length) return;
+  const wrap = btn.closest("div").parentElement.querySelector(".critics-audio-wrap");
+  btn.disabled = true;
+  const orig = btn.textContent;
+  btn.textContent = "🔊 Generating 3 voices…";
+  try {
+    const res = await fetch("/api/voice/critics", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ critics }),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const data = await res.json();
+    wrap.hidden = false;
+    wrap.innerHTML = `<audio controls autoplay src="${data.audio_data_url}"></audio>`;
+    btn.textContent = "🔊 Replay critics";
+  } catch (err) {
+    wrap.hidden = false;
+    wrap.innerHTML = `<div class="gap-banner">Audio failed: ${escapeHtml(err.message)}</div>`;
+    btn.textContent = orig;
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 async function handleTryOnClick(btn) {
@@ -263,6 +302,8 @@ async function handleTryOnClick(btn) {
 
   btn.disabled = true;
   const origText = btn.textContent;
+  // "Before" = the photo already in browser memory (never uploaded anywhere new, never stored).
+  const beforeUrl = state.bodyPhotoFile ? URL.createObjectURL(state.bodyPhotoFile) : null;
   btn.textContent = state.bodyPhotoFile ? "Dressing you… ~15s" : "Loading Try-On…";
   resultEl.hidden = false;
   resultEl.innerHTML = `<div class="tryon-meta">${
@@ -276,17 +317,30 @@ async function handleTryOnClick(btn) {
     if (state.bodyPhotoFile) {
       fd.append("body_photo", state.bodyPhotoFile);
     }
+    if (IS_DEMO_MODE) {
+      fd.append("demo", "1");
+    }
     fd.append("item_ids", JSON.stringify(itemIds));
 
     const res = await fetch("/api/tryon", { method: "POST", body: fd });
-    if (!res.ok) throw new Error(await res.text());
+    if (!res.ok) {
+      let msg = await res.text();
+      try { msg = JSON.parse(msg).detail || msg; } catch {}
+      throw new Error(msg);
+    }
     const data = await res.json();
 
     const cachedTag = data.cached
       ? `<span class="cached-pill">cached</span>`
       : `<span>${data.timing ? (data.timing.latency_ms / 1000).toFixed(1) + "s" : ""}</span>`;
+    const showBefore = beforeUrl && !data.cached;
     resultEl.innerHTML = `
-      <img src="${data.image_data_url}" alt="Virtual Try-On result" />
+      ${showBefore
+        ? `<div class="tryon-compare">
+             <figure><img src="${beforeUrl}" alt="Before: your photo" /><figcaption>Before</figcaption></figure>
+             <figure><img src="${data.image_data_url}" alt="After: wearing the planned outfit" /><figcaption>After</figcaption></figure>
+           </div>`
+        : `<img src="${data.image_data_url}" alt="Virtual Try-On result" />`}
       <div class="tryon-meta">
         <span>Nano Banana 2.1 Try-On ${cachedTag}</span>
         ${data.cached ? "" : `<button type="button" class="link-btn btn-save-cache">Save as demo fallback</button>`}
@@ -506,7 +560,11 @@ function renderWearingCard(data) {
     ${
       critics.length
         ? `<div>
-             <h5 class="panel-title">Live Fashion Critics · ${data.critics ? data.critics.overall : "-"}/10</h5>
+             <div class="critics-header-row">
+               <h5 class="panel-title">Live Fashion Critics · ${data.critics ? data.critics.overall : "-"}/10</h5>
+               <button type="button" class="btn-hear-critics">🔊 Hear the critics</button>
+             </div>
+             <div class="critics-audio-wrap" hidden></div>
              <div class="critics-grid">${renderCriticsHtml(critics)}</div>
            </div>`
         : ""
@@ -520,8 +578,66 @@ function renderWearingCard(data) {
       <ol class="trace-list">${traceSteps}</ol>
     </details>
   `;
+  const hearBtn = card.querySelector(".btn-hear-critics");
+  if (hearBtn) {
+    hearBtn.addEventListener("click", () => handleHearCritics(hearBtn, critics));
+  }
   return card;
 }
+
+/* --- VOICE INPUT (GEMINI 3.5 TRANSCRIBE) --- */
+micBtn.addEventListener("click", async () => {
+  if (state.busy) return;
+  if (mediaRecorder && mediaRecorder.state === "recording") {
+    mediaRecorder.stop();
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    alert("Microphone recording is not supported in this browser.");
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioChunks = [];
+    const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "";
+    mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+    mediaRecorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) audioChunks.push(e.data);
+    };
+    mediaRecorder.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop());
+      micBtn.classList.remove("recording");
+      micBtn.textContent = "🎤";
+      const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+      if (!blob.size) return;
+
+      chatInputEl.placeholder = "Transcribing your voice…";
+      setBusy(true);
+      try {
+        const fd = new FormData();
+        fd.append("audio", blob, "voice.webm");
+        const res = await fetch("/api/voice/transcribe", { method: "POST", body: fd });
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        const text = (data.transcript || "").trim();
+        setBusy(false);
+        chatInputEl.placeholder = "Where are you going today?";
+        if (text) {
+          sendChat(text, { allowClientCache: true });
+        }
+      } catch (err) {
+        setBusy(false);
+        chatInputEl.placeholder = "Where are you going today?";
+        appendMessage("stylist", `<strong>Voice Error:</strong> ${escapeHtml(err.message)}`);
+      }
+    };
+    mediaRecorder.start();
+    micBtn.classList.add("recording");
+    micBtn.textContent = "⏹";
+  } catch (err) {
+    appendMessage("stylist", `<strong>Mic Error:</strong> ${escapeHtml(err.message)}`);
+  }
+});
 
 async function submitWearingPhoto(file, labelName) {
   if (!file || state.busy) return;

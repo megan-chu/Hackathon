@@ -11,9 +11,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
 # --- Gemini Models (google-genai >= 3.2.0, Interactions API) ---
-FAST_MODEL = "gemini-4-hydrogen"          # Chat routing, tagging, weather scout, outfit scanner
-SMART_MODEL = "gemini-4-neon"             # Outfit planner, 3 fashion critics, fixer
+FAST_MODEL = "gemini-4-hydrogen"          # Chat routing, tagging, critics, outfit scanner
+SMART_MODEL = "gemini-4-neon"             # Outfit planner, fixer
 DEEP_MODEL = "gemini-4-carbon"            # Hard 5+ day / constrained trips & eval reference
+WEATHER_MODEL = "gemini-3.5-flash-lite"   # Fast grounded weather search + parse (~1.8s)
 FALLBACK_MODEL = "gemini-3.5-flash-lite"  # Fallback on rate-limit / transient error
 IMAGE_MODEL = "gemini-nano-banana-2.1"    # Try-On multi-image reference fusion
 TTS_MODEL = "gemini-3.8-flash-tts"        # Multi-speaker 3-critic audio (Phase 6)
