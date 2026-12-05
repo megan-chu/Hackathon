@@ -32,6 +32,8 @@ Gemini 4 family and deployed on Cloud Run.
   <img src="Gemini%204/docs/screenshots/plan-workday.jpg" alt="Outfit card for a CBD client meeting then hawker dinner, repaired in 2 rounds, with three critic scores" width="860"/>
 </p>
 
+<p align="center"><img src="Gemini 4/docs/screenshots/plan-bali.jpg" alt="Closet Kaki: the Bali request and its 3-day plan" width="900"/></p>
+
 <p align="center"><img src="Gemini 4/docs/screenshots/tryon-bali.jpg" alt="Closet Kaki: 3-day Bali plan with a Before/After Try-On for each day" width="900"/></p>
 
 <p align="center"><img src="Gemini 4/docs/screenshots/slides.jpg" alt="Closet Kaki pitch deck: six intro slides" width="900"/></p>

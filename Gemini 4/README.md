@@ -19,7 +19,13 @@
 Built in one day at **JustBuildLah** (5 Dec 2026) with the **Gemini 4** family, Gemini audio models and
 **Nano Banana**, deployed on **Cloud Run**. Even the banner photo was generated with Nano Banana 2.1.
 
-## Try-On: a 3-day Bali trip, before and after
+## A 3-day Bali trip: the plan, then the Try-On
+
+**1. Ask.** "Please plan a 3d2n outfits for my Bali trip tomorrow" gives the real weather, an honest wardrobe gap, and three outfits from clothes you own (repaired once by the Rule Checker).
+
+<p align="center"><img src="docs/screenshots/plan-bali.jpg" alt="The Bali request in the chat and the plan card: Bali 24-31°C with aircon indoors, a wardrobe gap warning about rain-friendly shoes, and three day cards with owned items and styling notes" width="900"/></p>
+
+**2. Try on.** One tap per day shows you in the outfit, before and after.
 
 <p align="center"><img src="docs/screenshots/tryon-bali.jpg" alt="A 3-day Bali plan: each day card shows the planned clothes, the styling note, and a Before/After Try-On of the user wearing that outfit, generated in 5 to 9 seconds" width="900"/></p>
 
