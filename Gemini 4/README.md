@@ -19,6 +19,10 @@
 Built in one day at **JustBuildLah** (5 Dec 2026) with the **Gemini 4** family, Gemini audio models and
 **Nano Banana**, deployed on **Cloud Run**. Even the banner photo was generated with Nano Banana 2.1.
 
+## Try-On: a 3-day Bali trip, before and after
+
+<p align="center"><img src="docs/screenshots/tryon-bali.jpg" alt="A 3-day Bali plan: each day card shows the planned clothes, the styling note, and a Before/After Try-On of the user wearing that outfit, generated in 5 to 9 seconds" width="900"/></p>
+
 ## Pitch deck
 
 <p align="center"><img src="docs/screenshots/slides.jpg" alt="The six intro slides: Closet Kaki cover, two climates every day (33°C outside, 18°C inside), the solution, seven Gemini models each on its best job, it checks its own work (100% rule checks after repair, 7.7 critic score, 9/9 tests), and the closing line" width="900"/></p>
