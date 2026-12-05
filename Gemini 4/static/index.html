@@ -58,6 +58,7 @@
             📷
             <input type="file" id="chat-photo-input" accept="image/*" hidden />
           </label>
+          <button type="button" id="chat-mic-btn" class="icon-btn" title="Speak in chat (no camera)">🎤</button>
           <input
             type="text"
             id="chat-input"
@@ -129,12 +130,13 @@
         <button type="button" id="camera-upload-btn" class="link-btn">📁 Upload Photo Instead</button>
       </div>
       <div class="modal-actions" id="camera-preview-actions" hidden>
-        <button type="button" id="camera-use-btn" class="btn-primary">✅ Use This Photo</button>
-        <button type="button" id="camera-retake-btn" class="chip">🔄 Retake</button>
+        <button type="button" id="camera-ask-btn" class="btn-primary">🎙️ Ask About This Photo</button>
+        <button type="button" id="camera-use-btn" class="chip">✅ Judge What I'm Wearing</button>
+        <button type="button" id="camera-retake-btn" class="link-btn">🔄 Retake</button>
       </div>
     </div>
   </div>
 
-  <script src="/static/app.js?v=16"></script>
+  <script src="/static/app.js?v=18"></script>
 </body>
 </html>

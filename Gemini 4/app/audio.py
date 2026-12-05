@@ -13,7 +13,7 @@ from typing import Any
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from pydantic import BaseModel
 
-from app.config import STT_MODEL, TTS_MODEL
+from app.config import FAST_MODEL, FAST_THINKING_LEVEL, STT_MODEL, TTS_MODEL
 from app.gemini import get_client
 
 router = APIRouter()
@@ -39,28 +39,36 @@ class CriticsAudioRequest(BaseModel):
 
 
 def transcribe_audio(audio_bytes: bytes, mime_type: str = "audio/webm") -> dict[str, Any]:
-    """Transcribe a spoken user request using gemini-3.5-transcribe."""
+    """Transcribe a spoken stylist request using Gemini 4 Hydrogen native audio understanding."""
     client = get_client()
     b64 = base64.b64encode(audio_bytes).decode("ascii")
-    # Normalize common browser recorder MIME types
     clean_mime = (mime_type or "audio/webm").split(";")[0].strip().lower()
     if clean_mime not in ("audio/webm", "audio/mp4", "audio/mpeg", "audio/wav", "audio/ogg", "audio/flac", "audio/aac"):
         clean_mime = "audio/webm"
 
+    prompt = (
+        "You are transcribing a short voice message from a user in Singapore talking to their personal outfit stylist "
+        "(asking what to wear today, packing for trips like Bali/Tokyo, checking an outfit, or asking 'should I buy this?'). "
+        "Transcribe ONLY the exact words spoken in English. If the audio is silent or unintelligible, return an empty string. "
+        "No quotes, no extra commentary."
+    )
+
     t0 = time.perf_counter()
     interaction = client.interactions.create(
-        model=STT_MODEL,
-        input=[{"type": "audio", "data": b64, "mime_type": clean_mime}],
-        generation_config={"transcription_config": {"mode": {"type": "smart"}}},
-        api_version="v1beta",
+        model=FAST_MODEL,
+        input=[
+            {"type": "text", "text": prompt},
+            {"type": "audio", "data": b64, "mime_type": clean_mime},
+        ],
+        generation_config={"thinking_level": FAST_THINKING_LEVEL},
         store=False,
     )
     lat_ms = int((time.perf_counter() - t0) * 1000)
-    transcript = (interaction.output_text or "").strip()
-    print(f"[GEMINI] step=Voice Input model={STT_MODEL} latency={lat_ms}ms status=ok", flush=True)
+    transcript = (interaction.output_text or "").strip().strip('"').strip("'")
+    print(f"[GEMINI] step=Voice Input model={FAST_MODEL} latency={lat_ms}ms status=ok", flush=True)
     return {
         "transcript": transcript,
-        "timing": {"step": "Voice Input", "model": STT_MODEL, "latency_ms": lat_ms, "status": "ok"},
+        "timing": {"step": "Voice Input", "model": FAST_MODEL, "latency_ms": lat_ms, "status": "ok"},
     }
 
 

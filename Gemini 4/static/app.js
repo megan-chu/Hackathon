@@ -38,6 +38,7 @@ const cameraUploadBtn = document.getElementById("camera-upload-btn");
 const cameraCloseBtn = document.getElementById("camera-close-btn");
 const cameraLiveActionsEl = document.getElementById("camera-live-actions");
 const cameraPreviewActionsEl = document.getElementById("camera-preview-actions");
+const cameraAskBtn = document.getElementById("camera-ask-btn");
 const cameraUseBtn = document.getElementById("camera-use-btn");
 const cameraRetakeBtn = document.getElementById("camera-retake-btn");
 const liveTalkBtn = document.getElementById("live-talk-btn");
@@ -45,6 +46,10 @@ const liveVoiceStatusEl = document.getElementById("live-voice-status");
 const micMeterEl = document.getElementById("mic-meter");
 const micLevelEl = document.getElementById("mic-level");
 const clearChatBtn = document.getElementById("clear-chat-btn");
+const chatMicBtn = document.getElementById("chat-mic-btn");
+
+let chatMicRecorder = null;
+let chatMicChunks = [];
 
 let cameraStream = null;
 let pendingCameraBlob = null;
@@ -115,6 +120,73 @@ if (clearChatBtn) {
       localStorage.setItem(SESS_STORE_KEY, state.sessionId);
     } catch {}
     chatLogEl.innerHTML = `<div class="msg msg-stylist"><div class="bubble">Hi! Tap <strong>Today's Outfit</strong>, or open <strong>Live Stylist</strong> to talk &amp; dress up.</div></div>`;
+  });
+}
+
+/* --- VOICE-ONLY CHAT MIC (NO CAMERA) --- */
+if (chatMicBtn) {
+  chatMicBtn.addEventListener("click", async () => {
+    if (state.busy) return;
+    if (chatMicRecorder && chatMicRecorder.state === "recording") {
+      chatMicBtn.disabled = true;
+      chatMicRecorder.stop();
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      appendMessage("stylist", "Microphone recording is not supported in this browser.");
+      return;
+    }
+    chatMicBtn.disabled = true;
+    chatInputEl.placeholder = "Requesting mic…";
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      chatMicChunks = [];
+      const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
+      const pickedMime = candidates.find((m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)) || "";
+      chatMicRecorder = pickedMime ? new MediaRecorder(stream, { mimeType: pickedMime }) : new MediaRecorder(stream);
+      chatMicRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) chatMicChunks.push(e.data);
+      };
+      chatMicRecorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        chatMicBtn.classList.remove("recording");
+        chatMicBtn.textContent = "🎤";
+        chatMicBtn.disabled = false;
+        const finalMime = chatMicRecorder.mimeType || pickedMime || "audio/webm";
+        const ext = finalMime.includes("mp4") ? "mp4" : "webm";
+        const blob = new Blob(chatMicChunks, { type: finalMime });
+        if (blob.size < 100) {
+          chatInputEl.placeholder = "Where are you going today?";
+          return;
+        }
+        chatInputEl.placeholder = "Transcribing your voice…";
+        setBusy(true);
+        try {
+          const fd = new FormData();
+          fd.append("audio", blob, `voice.${ext}`);
+          const res = await fetch("/api/voice/transcribe", { method: "POST", body: fd });
+          if (!res.ok) throw new Error(await res.text());
+          const data = await res.json();
+          const text = (data.transcript || "").trim();
+          setBusy(false);
+          chatInputEl.placeholder = "Where are you going today?";
+          if (text) sendChat(text, { allowClientCache: true });
+        } catch (err) {
+          setBusy(false);
+          chatInputEl.placeholder = "Where are you going today?";
+          appendMessage("stylist", `<strong>Voice Error:</strong> ${escapeHtml(err.message)}`);
+        }
+      };
+      chatMicRecorder.start(250);
+      chatMicBtn.disabled = false;
+      chatMicBtn.classList.add("recording");
+      chatMicBtn.textContent = "⏹";
+      chatInputEl.placeholder = "● Listening… tap ⏹ when done";
+    } catch (err) {
+      chatMicBtn.disabled = false;
+      chatInputEl.placeholder = "Where are you going today?";
+      appendMessage("stylist", `<strong>Mic Error:</strong> ${escapeHtml(err.message)}`);
+    }
   });
 }
 
@@ -772,22 +844,36 @@ function attachChatImageFile(file, label) {
   const reader = new FileReader();
   reader.onload = () => {
     state.pendingPhotoB64 = reader.result;
-    photoPreviewName.textContent = `Attached: ${label || file.name || "pasted screenshot"}`;
+    photoPreviewName.innerHTML = `<img src="${reader.result}" alt="Preview" style="width:40px;height:40px;object-fit:cover;border-radius:6px;vertical-align:middle;margin-right:6px;" /> Attached: ${escapeHtml(label || file.name || "pasted screenshot")}`;
     photoPreviewBar.hidden = false;
+    chatInputEl.focus();
   };
   reader.readAsDataURL(file);
 }
 
-chatInputEl.addEventListener("paste", (e) => {
-  const items = e.clipboardData && e.clipboardData.items;
-  if (!items) return;
-  for (const item of items) {
-    if (item.type && item.type.startsWith("image/")) {
-      const file = item.getAsFile();
-      if (file) {
+document.addEventListener("paste", (e) => {
+  const cd = e.clipboardData || window.clipboardData;
+  if (!cd) return;
+  // 1. Check clipboardData.files (Windows Snipping Tool / screenshots)
+  if (cd.files && cd.files.length > 0) {
+    for (const file of cd.files) {
+      if (file.type && file.type.startsWith("image/")) {
         e.preventDefault();
-        attachChatImageFile(file, "pasted-screenshot.png");
-        break;
+        attachChatImageFile(file, file.name || "pasted-screenshot.png");
+        return;
+      }
+    }
+  }
+  // 2. Fallback: check clipboardData.items
+  if (cd.items && cd.items.length > 0) {
+    for (const item of cd.items) {
+      if (item.type && item.type.startsWith("image/")) {
+        const file = item.getAsFile();
+        if (file) {
+          e.preventDefault();
+          attachChatImageFile(file, "pasted-screenshot.png");
+          return;
+        }
       }
     }
   }
@@ -912,6 +998,11 @@ function resetLiveTalkUI() {
     liveTalkBtn.disabled = false;
     liveTalkBtn.classList.remove("recording");
     liveTalkBtn.textContent = "🎙️ Talk & Dress Me";
+  }
+  if (cameraAskBtn) {
+    cameraAskBtn.disabled = false;
+    cameraAskBtn.classList.remove("recording");
+    cameraAskBtn.textContent = "🎙️ Ask About This Photo";
   }
   if (liveVoiceStatusEl) {
     liveVoiceStatusEl.innerHTML = `Tap <strong>Talk &amp; Dress Me</strong> and ask e.g. <em>"What should I wear today for a date?"</em>`;
@@ -1212,6 +1303,95 @@ if (cameraUseBtn) {
     const blob = pendingCameraBlob;
     stopCamera();
     if (blob) submitWearingPhoto(blob, "live-camera.jpg");
+  });
+}
+
+/* Uniqlo changing-room flow: ask a spoken question about the snapped preview photo */
+if (cameraAskBtn) {
+  cameraAskBtn.addEventListener("click", async () => {
+    if (state.busy || !pendingCameraBlob) return;
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+      cameraAskBtn.disabled = true;
+      cameraAskBtn.textContent = "⏳ Asking stylist…";
+      mediaRecorder.stop();
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      cameraErrorEl.hidden = false;
+      cameraErrorEl.textContent = "Microphone is not available in this browser.";
+      return;
+    }
+    cameraErrorEl.hidden = true;
+    cameraAskBtn.disabled = true;
+    cameraAskBtn.textContent = "⏳ Opening mic…";
+    try {
+      const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const capturedPhotoBlob = pendingCameraBlob;
+      audioChunks = [];
+      const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
+      const pickedMime = candidates.find((m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)) || "";
+      mediaRecorder = pickedMime ? new MediaRecorder(audioStream, { mimeType: pickedMime }) : new MediaRecorder(audioStream);
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) audioChunks.push(e.data);
+      };
+      mediaRecorder.onstop = async () => {
+        audioStream.getTracks().forEach((t) => t.stop());
+        const finalMime = mediaRecorder.mimeType || pickedMime || "audio/webm";
+        const ext = finalMime.includes("mp4") ? "mp4" : "webm";
+        resetLiveTalkUI();
+        stopCamera();
+
+        const audioBlob = new Blob(audioChunks, { type: finalMime });
+        if (audioBlob.size < 100) {
+          appendMessage("stylist", "Audio clip was too short — tap <strong>Ask About This Photo</strong> and speak for 1–2 seconds.");
+          return;
+        }
+
+        const photoDataUrl = await new Promise((resolve) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.readAsDataURL(capturedPhotoBlob);
+        });
+
+        const transMsg = appendMessage("stylist", "<em>Transcribing your question with Gemini 3.5 Transcribe…</em>");
+        setBusy(true);
+        try {
+          const fd = new FormData();
+          fd.append("audio", audioBlob, `voice.${ext}`);
+          const res = await fetch("/api/voice/transcribe", { method: "POST", body: fd });
+          if (!res.ok) throw new Error(await res.text());
+          const data = await res.json();
+          const text = (data.transcript || "").trim();
+          transMsg.remove();
+          setBusy(false);
+          if (!text) {
+            appendMessage("stylist", "I couldn't catch your question — try speaking a bit closer to the mic!");
+            return;
+          }
+          state.pendingPhotoB64 = photoDataUrl;
+          sendChat(text, { allowClientCache: false });
+        } catch (err) {
+          setBusy(false);
+          transMsg.querySelector(".bubble").innerHTML = `<strong>Voice Error:</strong> ${escapeHtml(err.message)}`;
+        }
+      };
+
+      mediaRecorder.start(250);
+      startMicMeter(audioStream);
+      cameraAskBtn.disabled = false;
+      cameraAskBtn.classList.add("recording");
+      const startTs = Date.now();
+      cameraAskBtn.textContent = "🔴 Stop & Ask (0s)";
+      liveVoiceStatusEl.innerHTML = `<strong>● LISTENING — ask about this outfit!</strong> e.g. <em>"Should I buy this?"</em>`;
+      recordTimerId = setInterval(() => {
+        const s = Math.floor((Date.now() - startTs) / 1000);
+        cameraAskBtn.textContent = `🔴 Stop & Ask (${s}s)`;
+      }, 1000);
+    } catch (err) {
+      resetLiveTalkUI();
+      cameraErrorEl.hidden = false;
+      cameraErrorEl.textContent = `Mic blocked or unavailable (${err.message}).`;
+    }
   });
 }
 
