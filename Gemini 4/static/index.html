@@ -109,7 +109,10 @@
     <div class="modal-card">
       <div class="modal-head">
         <h3>🎙️ Live Stylist Mirror</h3>
-        <button type="button" id="camera-close-btn" class="link-btn">✕ Close</button>
+        <div style="display:flex;gap:0.6rem;align-items:center;">
+          <button type="button" id="camera-flip-btn" class="link-btn" title="Switch front / rear camera">🔄 Flip Camera</button>
+          <button type="button" id="camera-close-btn" class="link-btn">✕ Close</button>
+        </div>
       </div>
       <div class="camera-stage">
         <video id="camera-video" autoplay playsinline muted></video>
@@ -137,6 +140,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=18"></script>
+  <script src="/static/app.js?v=19"></script>
 </body>
 </html>

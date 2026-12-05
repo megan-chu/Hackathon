@@ -35,6 +35,7 @@ const cameraCanvasEl = document.getElementById("camera-canvas");
 const cameraErrorEl = document.getElementById("camera-error");
 const cameraSnapBtn = document.getElementById("camera-snap-btn");
 const cameraUploadBtn = document.getElementById("camera-upload-btn");
+const cameraFlipBtn = document.getElementById("camera-flip-btn");
 const cameraCloseBtn = document.getElementById("camera-close-btn");
 const cameraLiveActionsEl = document.getElementById("camera-live-actions");
 const cameraPreviewActionsEl = document.getElementById("camera-preview-actions");
@@ -52,6 +53,7 @@ let chatMicRecorder = null;
 let chatMicChunks = [];
 
 let cameraStream = null;
+let cameraFacingMode = "user";
 let pendingCameraBlob = null;
 let pendingPreviewUrl = null;
 let snapCountdownId = null;
@@ -1211,6 +1213,26 @@ function stopCamera() {
   cameraModalEl.hidden = true;
 }
 
+async function startCameraStream() {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach((t) => t.stop());
+    cameraStream = null;
+  }
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: cameraFacingMode }, width: { ideal: 1280 }, height: { ideal: 960 } },
+      audio: false,
+    });
+    cameraVideoEl.srcObject = cameraStream;
+    cameraErrorEl.hidden = true;
+    cameraSnapBtn.disabled = false;
+  } catch (err) {
+    cameraErrorEl.hidden = false;
+    cameraErrorEl.textContent = `Camera permission blocked or unavailable (${err.message}). Use 'Upload Photo Instead' below.`;
+    cameraSnapBtn.disabled = true;
+  }
+}
+
 async function openCameraModal() {
   if (state.busy) return;
   cameraErrorEl.hidden = true;
@@ -1224,17 +1246,14 @@ async function openCameraModal() {
     return;
   }
 
-  try {
-    cameraStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 960 } },
-      audio: false,
-    });
-    cameraVideoEl.srcObject = cameraStream;
-  } catch (err) {
-    cameraErrorEl.hidden = false;
-    cameraErrorEl.textContent = `Camera permission blocked or unavailable (${err.message}). Use 'Upload Photo Instead' below.`;
-    cameraSnapBtn.disabled = true;
-  }
+  await startCameraStream();
+}
+
+if (cameraFlipBtn) {
+  cameraFlipBtn.addEventListener("click", async () => {
+    cameraFacingMode = cameraFacingMode === "user" ? "environment" : "user";
+    await startCameraStream();
+  });
 }
 
 wearingBtn.addEventListener("click", openCameraModal);
