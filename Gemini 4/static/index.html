@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Closet Kaki — Singapore AI Stylist</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div>
+        <h1>Closet Kaki</h1>
+        <p class="pitch">Dresses you for 33°C outside and 18°C aircon inside — only from clothes you already own.</p>
+      </div>
+      <div class="header-badges">
+        <span class="badge badge-sg">🇸🇬 33°C Out / 18°C Aircon</span>
+        <span class="badge badge-gemini" id="item-count-badge">Loading wardrobe…</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="wardrobe-section">
+      <div class="section-top">
+        <h2>My Wardrobe</h2>
+        <div class="tabs" role="tablist" aria-label="Wardrobe buckets">
+          <button class="tab active" data-bucket="All" role="tab" aria-selected="true">All <span class="tab-count" id="count-All">0</span></button>
+          <button class="tab" data-bucket="Travel OOTD" role="tab" aria-selected="false">Travel OOTD <span class="tab-count" id="count-Travel OOTD">0</span></button>
+          <button class="tab" data-bucket="Daily" role="tab" aria-selected="false">Daily <span class="tab-count" id="count-Daily">0</span></button>
+          <button class="tab" data-bucket="Work" role="tab" aria-selected="false">Work <span class="tab-count" id="count-Work">0</span></button>
+        </div>
+      </div>
+
+      <div id="wardrobe-status" class="status-msg" hidden></div>
+      <div id="wardrobe-grid" class="wardrobe-grid" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>Built for JustBuildLah with Gemini 4 · Powered by Gemini 4 Hydrogen, Neon, Carbon &amp; Nano Banana 2.1</p>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

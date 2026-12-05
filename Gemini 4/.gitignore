@@ -1,0 +1,19 @@
+# Secrets & local env
+.env
+.env.*
+
+# Private photos & generated images (never push to GitHub)
+data/Full Body/
+data/Wardrobe Items/
+data/thumbs/
+data/contact_sheet.jpg
+data/demo_cache.json
+
+# Python & tooling
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+Thumbs.db

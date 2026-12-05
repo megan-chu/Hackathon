@@ -1,0 +1,1664 @@
+[
+  {
+    "id": "item-01",
+    "file": "PXL_20261204_112537518.jpg",
+    "category": "top",
+    "subtype": "button-up shirt",
+    "colour_main": "white",
+    "colour_secondary": [
+      "green"
+    ],
+    "is_neutral": true,
+    "pattern": "stripes",
+    "material_guess": "cotton",
+    "thickness": "light",
+    "breathability": "high",
+    "warmth": 1,
+    "wrinkle_prone": true,
+    "packable": true,
+    "fit": "relaxed",
+    "sleeve_length": "short",
+    "length": "regular",
+    "neckline": "collar",
+    "coverage": "covers shoulders",
+    "style": [
+      "classic",
+      "minimal"
+    ],
+    "formality": "smart-casual",
+    "occasions": [
+      "brunch",
+      "hawker dinner",
+      "office",
+      "travel"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Work",
+      "Travel OOTD"
+    ],
+    "description": "White and sage-green striped short-sleeve button-up shirt, relaxed boxy fit",
+    "confidence": 0.95,
+    "needs_review": false
+  },
+  {
+    "id": "item-02",
+    "file": "PXL_20261204_112615308.jpg",
+    "category": "top",
+    "subtype": "blouse",
+    "colour_main": "white",
+    "colour_secondary": [],
+    "is_neutral": true,
+    "pattern": "solid",
+    "material_guess": "cotton",
+    "thickness": "light",
+    "breathability": "high",
+    "warmth": 1,
+    "wrinkle_prone": true,
+    "packable": true,
+    "fit": "relaxed",
+    "sleeve_length": "short",
+    "length": "regular",
+    "neckline": "collar",
+    "coverage": "covers shoulders",
+    "style": [
+      "minimal",
+      "classic"
+    ],
+    "formality": "smart-casual",
+    "occasions": [
+      "office",
+      "brunch",
+      "travel",
+      "hawker dinner"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Work",
+      "Travel OOTD"
+    ],
+    "description": "White relaxed-fit cotton popover blouse with a collared V-neckline and ruffled short sleeves.",
+    "confidence": 0.9,
+    "needs_review": false
+  },
+  {
+    "id": "item-03",
+    "file": "PXL_20261204_112807151.jpg",
+    "category": "top",
+    "subtype": "blouse",
+    "colour_main": "white",
+    "colour_secondary": [],
+    "is_neutral": true,
+    "pattern": "solid",
+    "material_guess": "linen",
+    "thickness": "light",
+    "breathability": "high",
+    "warmth": 1,
+    "wrinkle_prone": true,
+    "packable": true,
+    "fit": "oversized",
+    "sleeve_length": "short",
+    "length": "regular",
+    "neckline": "collar",
+    "coverage": "covers shoulders",
+    "style": [
+      "minimal",
+      "classic"
+    ],
+    "formality": "smart-casual",
+    "occasions": [
+      "office",
+      "brunch",
+      "hawker dinner",
+      "travel"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Work",
+      "Travel OOTD"
+    ],
+    "description": "White oversized collared linen blouse with short cuffed sleeves",
+    "confidence": 0.9,
+    "needs_review": false
+  },
+  {
+    "id": "item-04",
+    "file": "PXL_20261204_112846889.jpg",
+    "category": "bottom",
+    "subtype": "trousers",
+    "colour_main": "blue",
+    "colour_secondary": [
+      "white"
+    ],
+    "is_neutral": false,
+    "pattern": "print",
+    "material_guess": "cotton",
+    "thickness": "light",
+    "breathability": "high",
+    "warmth": 1,
+    "wrinkle_prone": true,
+    "packable": true,
+    "fit": "relaxed",
+    "sleeve_length": null,
+    "length": "long",
+    "neckline": null,
+    "coverage": null,
+    "style": [
+      "boho",
+      "classic"
+    ],
+    "formality": "casual",
+    "occasions": [
+      "brunch",
+      "hawker dinner",
+      "travel",
+      "beach"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Travel OOTD"
+    ],
+    "description": "Blue and white batik-print wide-leg cotton trousers, relaxed fit",
+    "confidence": 0.9,
+    "needs_review": false
+  },
+  {
+    "id": "item-05",
+    "file": "PXL_20261204_113320159.jpg",
+    "category": "top",
+    "subtype": "polo",
+    "colour_main": "lilac",
+    "colour_secondary": [],
+    "is_neutral": false,
+    "pattern": "texture",
+    "material_guess": "knit",
+    "thickness": "medium",
+    "breathability": "medium",
+    "warmth": 2,
+    "wrinkle_prone": false,
+    "packable": true,
+    "fit": "regular",
+    "sleeve_length": "short",
+    "length": "regular",
+    "neckline": "collar",
+    "coverage": "covers shoulders",
+    "style": [
+      "classic",
+      "smart",
+      "minimal"
+    ],
+    "formality": "smart-casual",
+    "occasions": [
+      "office",
+      "brunch",
+      "date",
+      "travel"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Work",
+      "Travel OOTD"
+    ],
+    "description": "Lilac short-sleeve ribbed knit polo shirt, regular fit",
+    "confidence": 0.95,
+    "needs_review": false
+  },
+  {
+    "id": "item-06",
+    "file": "PXL_20261204_113337474.jpg",
+    "category": "top",
+    "subtype": "polo",
+    "colour_main": "brown",
+    "colour_secondary": [],
+    "is_neutral": true,
+    "pattern": "texture",
+    "material_guess": "knit",
+    "thickness": "medium",
+    "breathability": "medium",
+    "warmth": 2,
+    "wrinkle_prone": false,
+    "packable": true,
+    "fit": "slim",
+    "sleeve_length": "short",
+    "length": "regular",
+    "neckline": "collar",
+    "coverage": "covers shoulders",
+    "style": [
+      "classic",
+      "minimal",
+      "smart"
+    ],
+    "formality": "smart-casual",
+    "occasions": [
+      "office",
+      "brunch",
+      "date",
+      "travel"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Work",
+      "Travel OOTD"
+    ],
+    "description": "Brown ribbed knit short-sleeve polo shirt with a button placket",
+    "confidence": 0.95,
+    "needs_review": false
+  },
+  {
+    "id": "item-07",
+    "file": "PXL_20261204_113357064.jpg",
+    "category": "top",
+    "subtype": "knit polo",
+    "colour_main": "black",
+    "colour_secondary": [],
+    "is_neutral": true,
+    "pattern": "solid",
+    "material_guess": "knit",
+    "thickness": "medium",
+    "breathability": "medium",
+    "warmth": 2,
+    "wrinkle_prone": false,
+    "packable": true,
+    "fit": "relaxed",
+    "sleeve_length": "short",
+    "length": "regular",
+    "neckline": "collar",
+    "coverage": "covers shoulders",
+    "style": [
+      "classic",
+      "smart",
+      "minimal"
+    ],
+    "formality": "smart-casual",
+    "occasions": [
+      "office",
+      "brunch",
+      "date",
+      "travel"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Work",
+      "Travel OOTD"
+    ],
+    "description": "Black short-sleeve knit polo top with decorative buttons and a relaxed dolman fit.",
+    "confidence": 0.95,
+    "needs_review": false
+  },
+  {
+    "id": "item-08",
+    "file": "PXL_20261204_113451829.jpg",
+    "category": "top",
+    "subtype": "polo",
+    "colour_main": "cream",
+    "colour_secondary": [],
+    "is_neutral": true,
+    "pattern": "solid",
+    "material_guess": "knit",
+    "thickness": "medium",
+    "breathability": "medium",
+    "warmth": 2,
+    "wrinkle_prone": false,
+    "packable": true,
+    "fit": "relaxed",
+    "sleeve_length": "short",
+    "length": "regular",
+    "neckline": "collar",
+    "coverage": "covers shoulders",
+    "style": [
+      "minimal",
+      "classic",
+      "smart"
+    ],
+    "formality": "smart-casual",
+    "occasions": [
+      "office",
+      "brunch",
+      "date",
+      "travel"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Work",
+      "Travel OOTD"
+    ],
+    "description": "Cream short-sleeve knit polo top with gold buttons and a relaxed fit.",
+    "confidence": 0.95,
+    "needs_review": false
+  },
+  {
+    "id": "item-09",
+    "file": "PXL_20261204_113549079.jpg",
+    "category": "accessory",
+    "subtype": "scarf",
+    "colour_main": "off-white",
+    "colour_secondary": [
+      "blue",
+      "navy"
+    ],
+    "is_neutral": true,
+    "pattern": "print",
+    "material_guess": "silk",
+    "thickness": "light",
+    "breathability": "high",
+    "warmth": 1,
+    "wrinkle_prone": true,
+    "packable": true,
+    "fit": "regular",
+    "sleeve_length": null,
+    "length": null,
+    "neckline": null,
+    "coverage": null,
+    "style": [
+      "classic",
+      "smart",
+      "romantic"
+    ],
+    "formality": "smart-casual",
+    "occasions": [
+      "office",
+      "brunch",
+      "date",
+      "travel",
+      "flight"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild",
+      "cool"
+    ],
+    "layer_role": "outer",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Work",
+      "Travel OOTD",
+      "Daily"
+    ],
+    "description": "Off-white and blue scenic-print square silk scarf with a navy border.",
+    "confidence": 0.92,
+    "needs_review": false
+  },
+  {
+    "id": "item-10",
+    "file": "PXL_20261204_113722796.jpg",
+    "category": "bottom",
+    "subtype": "trousers",
+    "colour_main": "navy",
+    "colour_secondary": [],
+    "is_neutral": true,
+    "pattern": "solid",
+    "material_guess": "polyester",
+    "thickness": "light",
+    "breathability": "medium",
+    "warmth": 2,
+    "wrinkle_prone": false,
+    "packable": true,
+    "fit": "regular",
+    "sleeve_length": null,
+    "length": "regular",
+    "neckline": null,
+    "coverage": null,
+    "style": [
+      "minimal",
+      "smart",
+      "sporty"
+    ],
+    "formality": "smart-casual",
+    "occasions": [
+      "office",
+      "hawker dinner",
+      "brunch",
+      "flight",
+      "travel"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild",
+      "cool"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Work",
+      "Travel OOTD"
+    ],
+    "description": "Navy pull-on tapered trousers with an elastic waistband, regular fit",
+    "confidence": 0.95,
+    "needs_review": false
+  },
+  {
+    "id": "item-11",
+    "file": "PXL_20261204_113903016.jpg",
+    "category": "bottom",
+    "subtype": "shorts",
+    "colour_main": "burgundy",
+    "colour_secondary": [],
+    "is_neutral": false,
+    "pattern": "solid",
+    "material_guess": "cotton",
+    "thickness": "light",
+    "breathability": "high",
+    "warmth": 1,
+    "wrinkle_prone": true,
+    "packable": true,
+    "fit": "relaxed",
+    "sleeve_length": null,
+    "length": "mini",
+    "neckline": null,
+    "coverage": "above knee",
+    "style": [
+      "minimal"
+    ],
+    "formality": "casual",
+    "occasions": [
+      "hawker dinner",
+      "brunch",
+      "beach",
+      "travel"
+    ],
+    "climate": [
+      "hot-humid"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Travel OOTD"
+    ],
+    "description": "Burgundy cotton elastic-waist shorts, relaxed fit",
+    "confidence": 0.95,
+    "needs_review": false
+  },
+  {
+    "id": "item-12",
+    "file": "PXL_20261204_114021228.jpg",
+    "category": "bottom",
+    "subtype": "shorts",
+    "colour_main": "beige",
+    "colour_secondary": [],
+    "is_neutral": true,
+    "pattern": "solid",
+    "material_guess": "polyester",
+    "thickness": "medium",
+    "breathability": "medium",
+    "warmth": 1,
+    "wrinkle_prone": false,
+    "packable": true,
+    "fit": "relaxed",
+    "sleeve_length": null,
+    "length": "mini",
+    "neckline": null,
+    "coverage": "above knee",
+    "style": [
+      "minimal",
+      "smart",
+      "classic"
+    ],
+    "formality": "smart-casual",
+    "occasions": [
+      "brunch",
+      "date",
+      "travel",
+      "hawker dinner"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Travel OOTD"
+    ],
+    "description": "Beige pleated tailored shorts, relaxed fit",
+    "confidence": 0.92,
+    "needs_review": false
+  },
+  {
+    "id": "item-13",
+    "file": "PXL_20261204_114134470.jpg",
+    "category": "top",
+    "subtype": "knit top",
+    "colour_main": "beige",
+    "colour_secondary": [],
+    "is_neutral": true,
+    "pattern": "texture",
+    "material_guess": "knit",
+    "thickness": "medium",
+    "breathability": "medium",
+    "warmth": 2,
+    "wrinkle_prone": false,
+    "packable": true,
+    "fit": "slim",
+    "sleeve_length": "long",
+    "length": "cropped",
+    "neckline": "V",
+    "coverage": "covers shoulders",
+    "style": [
+      "minimal",
+      "classic"
+    ],
+    "formality": "casual",
+    "occasions": [
+      "brunch",
+      "date",
+      "travel"
+    ],
+    "climate": [
+      "mild",
+      "cool"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Travel OOTD"
+    ],
+    "description": "Beige long-sleeve ribbed knit crop top with a ruched drawstring front and V-neckline",
+    "confidence": 0.95,
+    "needs_review": false
+  },
+  {
+    "id": "item-14",
+    "file": "PXL_20261204_114211991.jpg",
+    "category": "top",
+    "subtype": "knit top",
+    "colour_main": "black",
+    "colour_secondary": [],
+    "is_neutral": true,
+    "pattern": "solid",
+    "material_guess": "knit",
+    "thickness": "light",
+    "breathability": "medium",
+    "warmth": 2,
+    "wrinkle_prone": false,
+    "packable": true,
+    "fit": "regular",
+    "sleeve_length": "sleeveless",
+    "length": "cropped",
+    "neckline": "crew",
+    "coverage": null,
+    "style": [
+      "minimal",
+      "classic",
+      "smart"
+    ],
+    "formality": "smart-casual",
+    "occasions": [
+      "office",
+      "brunch",
+      "date",
+      "travel"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Work",
+      "Travel OOTD"
+    ],
+    "description": "Black sleeveless crew-neck knit top with ribbed trim, cropped length",
+    "confidence": 0.95,
+    "needs_review": false
+  },
+  {
+    "id": "item-15",
+    "file": "PXL_20261204_114249159.jpg",
+    "category": "top",
+    "subtype": "blouse",
+    "colour_main": "white",
+    "colour_secondary": [],
+    "is_neutral": true,
+    "pattern": "solid",
+    "material_guess": "cotton",
+    "thickness": "light",
+    "breathability": "medium",
+    "warmth": 2,
+    "wrinkle_prone": false,
+    "packable": true,
+    "fit": "slim",
+    "sleeve_length": "3/4",
+    "length": "regular",
+    "neckline": "V",
+    "coverage": "covers shoulders",
+    "style": [
+      "classic",
+      "smart",
+      "minimal"
+    ],
+    "formality": "smart-casual",
+    "occasions": [
+      "office",
+      "client meeting",
+      "brunch",
+      "date"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Work",
+      "Daily"
+    ],
+    "description": "White 3/4-sleeve V-neck blouse with princess seams, slim fit",
+    "confidence": 0.9,
+    "needs_review": false
+  },
+  {
+    "id": "item-16",
+    "file": "PXL_20261204_114338963.jpg",
+    "category": "top",
+    "subtype": "crop top",
+    "colour_main": "white",
+    "colour_secondary": [],
+    "is_neutral": true,
+    "pattern": "solid",
+    "material_guess": "polyester",
+    "thickness": "medium",
+    "breathability": "medium",
+    "warmth": 1,
+    "wrinkle_prone": false,
+    "packable": true,
+    "fit": "slim",
+    "sleeve_length": "sleeveless",
+    "length": "cropped",
+    "neckline": "V",
+    "coverage": "sleeveless, deep V-neck, cropped",
+    "style": [
+      "minimal",
+      "classic"
+    ],
+    "formality": "smart-casual",
+    "occasions": [
+      "brunch",
+      "date",
+      "travel"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Travel OOTD"
+    ],
+    "description": "White structured sleeveless crop top with a deep V-neckline",
+    "confidence": 0.92,
+    "needs_review": false
+  },
+  {
+    "id": "item-17",
+    "file": "PXL_20261204_114403052.jpg",
+    "category": "bottom",
+    "subtype": "skirt",
+    "colour_main": "brown",
+    "colour_secondary": [],
+    "is_neutral": true,
+    "pattern": "solid",
+    "material_guess": "linen",
+    "thickness": "light",
+    "breathability": "high",
+    "warmth": 1,
+    "wrinkle_prone": true,
+    "packable": true,
+    "fit": "regular",
+    "sleeve_length": null,
+    "length": "midi",
+    "neckline": null,
+    "coverage": null,
+    "style": [
+      "classic",
+      "minimal"
+    ],
+    "formality": "smart-casual",
+    "occasions": [
+      "office",
+      "brunch",
+      "date",
+      "travel"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Work",
+      "Travel OOTD"
+    ],
+    "description": "Brown A-line midi skirt in breathable linen, classic fit",
+    "confidence": 0.9,
+    "needs_review": false
+  },
+  {
+    "id": "item-18",
+    "file": "PXL_20261204_114500964.jpg",
+    "category": "outerwear",
+    "subtype": "cardigan",
+    "colour_main": "black",
+    "colour_secondary": [
+      "blue",
+      "pink",
+      "grey"
+    ],
+    "is_neutral": false,
+    "pattern": "checks",
+    "material_guess": "knit",
+    "thickness": "medium",
+    "breathability": "low",
+    "warmth": 3,
+    "wrinkle_prone": false,
+    "packable": false,
+    "fit": "relaxed",
+    "sleeve_length": "long",
+    "length": "regular",
+    "neckline": "V",
+    "coverage": null,
+    "style": [
+      "streetwear",
+      "classic"
+    ],
+    "formality": "casual",
+    "occasions": [
+      "brunch",
+      "flight",
+      "travel",
+      "date"
+    ],
+    "climate": [
+      "mild",
+      "cool"
+    ],
+    "layer_role": "outer",
+    "aircon_layer": true,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Travel OOTD"
+    ],
+    "description": "Black, blue, and pink argyle knit cardigan with a relaxed fit and V-neck.",
+    "confidence": 0.95,
+    "needs_review": false
+  },
+  {
+    "id": "item-19",
+    "file": "PXL_20261204_115006161.jpg",
+    "category": "bottom",
+    "subtype": "jeans",
+    "colour_main": "light blue",
+    "colour_secondary": [],
+    "is_neutral": true,
+    "pattern": "solid",
+    "material_guess": "denim",
+    "thickness": "medium",
+    "breathability": "low",
+    "warmth": 2,
+    "wrinkle_prone": false,
+    "packable": false,
+    "fit": "regular",
+    "sleeve_length": null,
+    "length": "regular",
+    "neckline": null,
+    "coverage": null,
+    "style": [
+      "classic",
+      "minimal"
+    ],
+    "formality": "casual",
+    "occasions": [
+      "brunch",
+      "hawker dinner",
+      "flight",
+      "travel"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild",
+      "cool"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Travel OOTD"
+    ],
+    "description": "Light-wash blue denim jeans with cuffed hems in a regular fit.",
+    "confidence": 0.95,
+    "needs_review": false
+  },
+  {
+    "id": "item-20",
+    "file": "PXL_20261204_115041592.jpg",
+    "category": "top",
+    "subtype": "tank",
+    "colour_main": "charcoal",
+    "colour_secondary": [
+      "white"
+    ],
+    "is_neutral": true,
+    "pattern": "solid",
+    "material_guess": "linen",
+    "thickness": "light",
+    "breathability": "high",
+    "warmth": 1,
+    "wrinkle_prone": true,
+    "packable": true,
+    "fit": "slim",
+    "sleeve_length": "sleeveless",
+    "length": "cropped",
+    "neckline": "square",
+    "coverage": null,
+    "style": [
+      "minimal",
+      "classic"
+    ],
+    "formality": "casual",
+    "occasions": [
+      "brunch",
+      "date",
+      "hawker dinner",
+      "travel",
+      "beach"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Travel OOTD"
+    ],
+    "description": "Charcoal sleeveless button-front tank top with a square neckline and smocked back.",
+    "confidence": 0.9,
+    "needs_review": false
+  },
+  {
+    "id": "item-21",
+    "file": "PXL_20261204_115124431.jpg",
+    "category": "top",
+    "subtype": "tank",
+    "colour_main": "black",
+    "colour_secondary": [],
+    "is_neutral": true,
+    "pattern": "solid",
+    "material_guess": "cotton",
+    "thickness": "light",
+    "breathability": "high",
+    "warmth": 1,
+    "wrinkle_prone": false,
+    "packable": true,
+    "fit": "regular",
+    "sleeve_length": "sleeveless",
+    "length": "regular",
+    "neckline": "off-shoulder",
+    "coverage": null,
+    "style": [
+      "minimal",
+      "edgy"
+    ],
+    "formality": "casual",
+    "occasions": [
+      "brunch",
+      "date",
+      "hawker dinner",
+      "travel"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Travel OOTD"
+    ],
+    "description": "Black sleeveless cotton top with an asymmetrical twisted shoulder detail.",
+    "confidence": 0.85,
+    "needs_review": false
+  },
+  {
+    "id": "item-22",
+    "file": "PXL_20261204_115150034.jpg",
+    "category": "top",
+    "subtype": "blouse",
+    "colour_main": "black",
+    "colour_secondary": [],
+    "is_neutral": true,
+    "pattern": "solid",
+    "material_guess": "polyester",
+    "thickness": "light",
+    "breathability": "medium",
+    "warmth": 1,
+    "wrinkle_prone": false,
+    "packable": true,
+    "fit": "slim",
+    "sleeve_length": "3/4",
+    "length": "regular",
+    "neckline": "V",
+    "coverage": "covers shoulders",
+    "style": [
+      "classic",
+      "smart",
+      "minimal"
+    ],
+    "formality": "smart-casual",
+    "occasions": [
+      "office",
+      "client meeting",
+      "brunch",
+      "date"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Work",
+      "Daily",
+      "Travel OOTD"
+    ],
+    "description": "Black 3/4-sleeve V-neck blouse with princess seams, slim fit",
+    "confidence": 0.9,
+    "needs_review": false
+  },
+  {
+    "id": "item-23",
+    "file": "PXL_20261204_115324781.jpg",
+    "category": "top",
+    "subtype": "button-up shirt",
+    "colour_main": "charcoal",
+    "colour_secondary": [],
+    "is_neutral": true,
+    "pattern": "solid",
+    "material_guess": "linen",
+    "thickness": "light",
+    "breathability": "high",
+    "warmth": 1,
+    "wrinkle_prone": true,
+    "packable": true,
+    "fit": "relaxed",
+    "sleeve_length": "long",
+    "length": "regular",
+    "neckline": "collar",
+    "coverage": "covers shoulders",
+    "style": [
+      "minimal",
+      "classic"
+    ],
+    "formality": "smart-casual",
+    "occasions": [
+      "office",
+      "brunch",
+      "date",
+      "travel"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": true,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Work",
+      "Travel OOTD"
+    ],
+    "description": "Charcoal sheer long-sleeve button-up shirt, relaxed fit",
+    "confidence": 0.9,
+    "needs_review": false
+  },
+  {
+    "id": "item-24",
+    "file": "PXL_20261204_115405276.jpg",
+    "category": "bottom",
+    "subtype": "flared leggings",
+    "colour_main": "black",
+    "colour_secondary": [],
+    "is_neutral": true,
+    "pattern": "solid",
+    "material_guess": "polyester",
+    "thickness": "light",
+    "breathability": "medium",
+    "warmth": 1,
+    "wrinkle_prone": false,
+    "packable": true,
+    "fit": "slim",
+    "sleeve_length": null,
+    "length": "long",
+    "neckline": null,
+    "coverage": "full length",
+    "style": [
+      "sporty",
+      "minimal"
+    ],
+    "formality": "casual",
+    "occasions": [
+      "gym",
+      "hawker dinner",
+      "flight",
+      "travel"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Travel OOTD"
+    ],
+    "description": "Black slim-fit flared athletic leggings.",
+    "confidence": 0.95,
+    "needs_review": false
+  },
+  {
+    "id": "item-25",
+    "file": "PXL_20261204_115435040.jpg",
+    "category": "top",
+    "subtype": "t-shirt",
+    "colour_main": "navy",
+    "colour_secondary": [
+      "white",
+      "yellow",
+      "orange",
+      "brown"
+    ],
+    "is_neutral": true,
+    "pattern": "print",
+    "material_guess": "cotton",
+    "thickness": "light",
+    "breathability": "high",
+    "warmth": 1,
+    "wrinkle_prone": false,
+    "packable": true,
+    "fit": "regular",
+    "sleeve_length": "short",
+    "length": "regular",
+    "neckline": "crew",
+    "coverage": "covers shoulders",
+    "style": [
+      "streetwear"
+    ],
+    "formality": "casual",
+    "occasions": [
+      "hawker dinner",
+      "brunch",
+      "flight",
+      "travel"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Travel OOTD"
+    ],
+    "description": "Heather navy short-sleeve crew-neck graphic t-shirt with a retro Yosemite mountain print.",
+    "confidence": 0.95,
+    "needs_review": false
+  },
+  {
+    "id": "item-26",
+    "file": "PXL_20261204_115711800.jpg",
+    "category": "top",
+    "subtype": "tank",
+    "colour_main": "light grey",
+    "colour_secondary": [],
+    "is_neutral": true,
+    "pattern": "texture",
+    "material_guess": "knit",
+    "thickness": "light",
+    "breathability": "high",
+    "warmth": 1,
+    "wrinkle_prone": false,
+    "packable": true,
+    "fit": "slim",
+    "sleeve_length": "sleeveless",
+    "length": "cropped",
+    "neckline": "square",
+    "coverage": null,
+    "style": [
+      "minimal"
+    ],
+    "formality": "casual",
+    "occasions": [
+      "hawker dinner",
+      "brunch",
+      "beach",
+      "travel"
+    ],
+    "climate": [
+      "hot-humid"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Travel OOTD"
+    ],
+    "description": "Light grey ribbed cropped camisole top with thin straps, slim fit",
+    "confidence": 0.95,
+    "needs_review": false
+  },
+  {
+    "id": "item-27",
+    "file": "PXL_20261204_115825391.jpg",
+    "category": "top",
+    "subtype": "button-up shirt",
+    "colour_main": "cream",
+    "colour_secondary": [
+      "white",
+      "beige"
+    ],
+    "is_neutral": true,
+    "pattern": "stripes",
+    "material_guess": "cotton",
+    "thickness": "light",
+    "breathability": "high",
+    "warmth": 1,
+    "wrinkle_prone": true,
+    "packable": true,
+    "fit": "relaxed",
+    "sleeve_length": "long",
+    "length": "regular",
+    "neckline": "collar",
+    "coverage": "covers shoulders and arms",
+    "style": [
+      "classic",
+      "minimal",
+      "smart"
+    ],
+    "formality": "smart-casual",
+    "occasions": [
+      "office",
+      "client meeting",
+      "brunch",
+      "travel"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": true,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Work",
+      "Travel OOTD"
+    ],
+    "description": "Cream striped long-sleeve cotton button-up shirt, relaxed fit",
+    "confidence": 0.9,
+    "needs_review": false
+  },
+  {
+    "id": "item-28",
+    "file": "PXL_20261204_115917300.jpg",
+    "category": "dress",
+    "subtype": "maxi dress",
+    "colour_main": "navy",
+    "colour_secondary": [
+      "pink",
+      "white",
+      "green"
+    ],
+    "is_neutral": false,
+    "pattern": "floral",
+    "material_guess": "cotton",
+    "thickness": "light",
+    "breathability": "high",
+    "warmth": 1,
+    "wrinkle_prone": false,
+    "packable": true,
+    "fit": "relaxed",
+    "sleeve_length": "sleeveless",
+    "length": "maxi",
+    "neckline": "square",
+    "coverage": "sleeveless with side slit",
+    "style": [
+      "romantic",
+      "boho"
+    ],
+    "formality": "casual",
+    "occasions": [
+      "brunch",
+      "date",
+      "beach",
+      "travel",
+      "hawker dinner"
+    ],
+    "climate": [
+      "hot-humid"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Travel OOTD"
+    ],
+    "description": "Navy floral smocked maxi dress with spaghetti straps and a side slit",
+    "confidence": 0.95,
+    "needs_review": false
+  },
+  {
+    "id": "item-29",
+    "file": "PXL_20261204_121646972.jpg",
+    "category": "bottom",
+    "subtype": "shorts",
+    "colour_main": "denim blue",
+    "colour_secondary": [
+      "light blue",
+      "white"
+    ],
+    "is_neutral": true,
+    "pattern": "stripes",
+    "material_guess": "denim",
+    "thickness": "medium",
+    "breathability": "medium",
+    "warmth": 1,
+    "wrinkle_prone": false,
+    "packable": true,
+    "fit": "relaxed",
+    "sleeve_length": null,
+    "length": "mini",
+    "neckline": null,
+    "coverage": "above knee",
+    "style": [
+      "sporty",
+      "streetwear"
+    ],
+    "formality": "casual",
+    "occasions": [
+      "hawker dinner",
+      "brunch",
+      "travel",
+      "beach"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Travel OOTD"
+    ],
+    "description": "Blue denim track-style shorts with an elastic waistband, zippered pockets, and side stripes.",
+    "confidence": 0.95,
+    "needs_review": false
+  },
+  {
+    "id": "item-30",
+    "file": "PXL_20261204_121842239.jpg",
+    "category": "bottom",
+    "subtype": "skirt",
+    "colour_main": "white",
+    "colour_secondary": [],
+    "is_neutral": true,
+    "pattern": "solid",
+    "material_guess": "cotton",
+    "thickness": "light",
+    "breathability": "high",
+    "warmth": 1,
+    "wrinkle_prone": true,
+    "packable": true,
+    "fit": "relaxed",
+    "sleeve_length": null,
+    "length": "midi",
+    "neckline": null,
+    "coverage": null,
+    "style": [
+      "romantic",
+      "boho"
+    ],
+    "formality": "casual",
+    "occasions": [
+      "brunch",
+      "date",
+      "travel",
+      "beach",
+      "hawker dinner"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": null,
+    "walk_ok": null,
+    "buckets": [
+      "Daily",
+      "Travel OOTD"
+    ],
+    "description": "White cotton tiered skirt with eyelet embroidery hem, relaxed fit",
+    "confidence": 0.95,
+    "needs_review": false
+  },
+  {
+    "id": "item-31",
+    "file": "PXL_20261204_133300383.jpg",
+    "category": "shoes",
+    "subtype": "sneakers",
+    "colour_main": "off-white",
+    "colour_secondary": [
+      "grey"
+    ],
+    "is_neutral": true,
+    "pattern": "solid",
+    "material_guess": "unknown",
+    "thickness": "medium",
+    "breathability": "medium",
+    "warmth": 2,
+    "wrinkle_prone": false,
+    "packable": false,
+    "fit": "regular",
+    "sleeve_length": null,
+    "length": null,
+    "neckline": null,
+    "coverage": null,
+    "style": [
+      "sporty",
+      "minimal",
+      "streetwear"
+    ],
+    "formality": "casual",
+    "occasions": [
+      "hawker dinner",
+      "brunch",
+      "flight",
+      "travel"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild",
+      "cool"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": false,
+    "walk_ok": true,
+    "buckets": [
+      "Daily",
+      "Travel OOTD"
+    ],
+    "description": "Off-white and grey suede and mesh sneakers with a textured lugged sole.",
+    "confidence": 0.95,
+    "needs_review": false
+  },
+  {
+    "id": "item-32",
+    "file": "PXL_20261204_133323939.jpg",
+    "category": "shoes",
+    "subtype": "sandals",
+    "colour_main": "sage green",
+    "colour_secondary": [
+      "gold"
+    ],
+    "is_neutral": false,
+    "pattern": "solid",
+    "material_guess": "leather",
+    "thickness": "medium",
+    "breathability": "high",
+    "warmth": 1,
+    "wrinkle_prone": false,
+    "packable": true,
+    "fit": "regular",
+    "sleeve_length": null,
+    "length": null,
+    "neckline": null,
+    "coverage": null,
+    "style": [
+      "minimal",
+      "classic"
+    ],
+    "formality": "casual",
+    "occasions": [
+      "hawker dinner",
+      "brunch",
+      "beach",
+      "travel"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": false,
+    "walk_ok": true,
+    "buckets": [
+      "Daily",
+      "Travel OOTD"
+    ],
+    "description": "Sage green leather slide sandals with a large gold buckle.",
+    "confidence": 0.95,
+    "needs_review": false
+  },
+  {
+    "id": "item-33",
+    "file": "PXL_20261204_133356049.jpg",
+    "category": "shoes",
+    "subtype": "slingback heels",
+    "colour_main": "beige",
+    "colour_secondary": [],
+    "is_neutral": true,
+    "pattern": "solid",
+    "material_guess": "leather",
+    "thickness": "medium",
+    "breathability": "medium",
+    "warmth": 1,
+    "wrinkle_prone": false,
+    "packable": false,
+    "fit": "regular",
+    "sleeve_length": null,
+    "length": null,
+    "neckline": null,
+    "coverage": null,
+    "style": [
+      "classic",
+      "minimal",
+      "smart"
+    ],
+    "formality": "smart-casual",
+    "occasions": [
+      "office",
+      "client meeting",
+      "date",
+      "brunch",
+      "wedding"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": false,
+    "walk_ok": true,
+    "buckets": [
+      "Work",
+      "Travel OOTD"
+    ],
+    "description": "Beige pointed-toe slingback shoes with a buckled strap",
+    "confidence": 0.9,
+    "needs_review": false
+  },
+  {
+    "id": "item-34",
+    "file": "PXL_20261204_133437652.jpg",
+    "category": "shoes",
+    "subtype": "sandals",
+    "colour_main": "beige",
+    "colour_secondary": [
+      "off-white",
+      "grey"
+    ],
+    "is_neutral": true,
+    "pattern": "stripes",
+    "material_guess": "unknown",
+    "thickness": "medium",
+    "breathability": "high",
+    "warmth": 1,
+    "wrinkle_prone": false,
+    "packable": true,
+    "fit": "regular",
+    "sleeve_length": null,
+    "length": null,
+    "neckline": null,
+    "coverage": null,
+    "style": [
+      "boho",
+      "minimal"
+    ],
+    "formality": "casual",
+    "occasions": [
+      "hawker dinner",
+      "brunch",
+      "beach",
+      "travel"
+    ],
+    "climate": [
+      "hot-humid",
+      "mild"
+    ],
+    "layer_role": "base",
+    "aircon_layer": false,
+    "rain_ok": false,
+    "walk_ok": true,
+    "buckets": [
+      "Daily",
+      "Travel OOTD"
+    ],
+    "description": "Beige woven double-strap flat sandals with neutral striped detailing.",
+    "confidence": 0.92,
+    "needs_review": false
+  }
+]

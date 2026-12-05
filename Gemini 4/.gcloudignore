@@ -1,0 +1,20 @@
+# Do NOT ignore data/thumbs/, data/tags.json, data/contact_sheet.jpg, or data/demo_cache.json
+# Those are baked into the Cloud Run container for the live demo.
+
+.git/
+.gitignore
+.env
+.env.*
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Never deploy personal full-body photos or raw multi-MB originals
+data/Full Body/
+data/Wardrobe Items/
+tests/
+BUILD_PROMPT.md
+ARCHITECTURE.md
+NOTES.md

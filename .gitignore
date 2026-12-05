@@ -424,3 +424,7 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+Gemini 4/data/Full Body/
+Gemini 4/data/Wardrobe Items/
+Gemini 4/ARCHITECTURE.md
+Gemini 4/BUILD_PROMPT.md
