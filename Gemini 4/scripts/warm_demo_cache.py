@@ -14,9 +14,8 @@ from app.pipeline import run_plan_pipeline, save_cached_plan
 
 CHIPS = [
     "Please plan a 3d2n outfits for my Bali trip tomorrow",
-    "Client meeting in the CBD, then hawker dinner",
     "4 days in Tokyo in April, 1 work meeting, cabin bag only",
-    "Saturday brunch and a wedding dinner",
+    "Date night at a rooftop bar on Friday evening",
 ]
 
 

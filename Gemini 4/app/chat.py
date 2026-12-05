@@ -127,24 +127,47 @@ CHAT_TOOLS = [
 
 
 def _build_plan_reply(plan_result: dict[str, Any]) -> str:
-    """Build a crisp 1-2 sentence reply in Python without an extra Gemini call."""
+    """Build a warm, bestie-style 1-2 sentence reply naming the actual outfit items (0ms)."""
     ctx = plan_result.get("context") or {}
+    plan = plan_result.get("plan") or {}
+    days = plan.get("days") or []
     loc = ctx.get("location") or "Singapore"
     tmin, tmax = ctx.get("temp_c_min"), ctx.get("temp_c_max")
     indoor = ctx.get("indoor") or "aircon"
     score = (plan_result.get("critics") or {}).get("overall", "-")
     repaired = plan_result.get("repaired_rounds", 0)
-    gaps = (plan_result.get("plan") or {}).get("gaps") or []
+    gaps = plan.get("gaps") or []
 
-    temp_str = f"{tmin}–{tmax}°C" if tmin is not None and tmax is not None else "warm weather"
-    indoor_str = "cold aircon indoors" if indoor == "aircon" else f"{indoor} indoors"
-    line1 = f"Dressed you for {loc} ({temp_str}, {indoor_str}) — critics scored it {score}/10."
-    if gaps:
-        line2 = f" Note: {gaps[0]}"
-    elif repaired > 0:
-        line2 = f" Repaired in {repaired} round{'s' if repaired > 1 else ''} so every rule passes."
+    first_items = [
+        f"{it.get('colour_main', '').strip()} {it.get('subtype', '').strip()}".strip()
+        for it in (days[0].get("item_details") or [])
+    ] if days else []
+
+    if len(first_items) >= 3:
+        outfit_phrase = f"your {', '.join(first_items[:-1])} and {first_items[-1]}"
+    elif len(first_items) == 2:
+        outfit_phrase = f"your {first_items[0]} with your {first_items[1]}"
+    elif first_items:
+        outfit_phrase = f"your {first_items[0]}"
     else:
-        line2 = ""
+        outfit_phrase = "this combo from your closet"
+
+    if len(days) > 1:
+        packed_n = len(plan.get("packing_details") or plan.get("packing_list") or [])
+        pack_bit = f" from just {packed_n} pieces" if packed_n else ""
+        line1 = f"I planned {len(days)} cute looks for {loc} ({tmin}–{tmax}°C){pack_bit} — starting Day 1 with {outfit_phrase}!"
+    else:
+        vibe = "today's heat and freezing aircon" if indoor == "aircon" else f"{loc}'s {tmin}–{tmax}°C weather"
+        line1 = f"For {vibe}, I'd totally go with {outfit_phrase}!"
+
+    extras = []
+    if score != "-":
+        extras.append(f"Critics gave it {score}/10")
+    if repaired > 0:
+        extras.append(f"auto-fixed in {repaired} round{'s' if repaired > 1 else ''}")
+    line2 = f" {' · '.join(extras)}." if extras else ""
+    if gaps:
+        line2 += f" Heads up: {gaps[0]}"
     return (line1 + line2).strip()
 
 

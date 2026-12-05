@@ -29,11 +29,16 @@ const wearingBtn = document.getElementById("wearing-btn");
 const wearingInputEl = document.getElementById("wearing-input");
 const cameraModalEl = document.getElementById("camera-modal");
 const cameraVideoEl = document.getElementById("camera-video");
+const cameraPreviewImgEl = document.getElementById("camera-preview-img");
 const cameraCanvasEl = document.getElementById("camera-canvas");
 const cameraErrorEl = document.getElementById("camera-error");
 const cameraSnapBtn = document.getElementById("camera-snap-btn");
 const cameraUploadBtn = document.getElementById("camera-upload-btn");
 const cameraCloseBtn = document.getElementById("camera-close-btn");
+const cameraLiveActionsEl = document.getElementById("camera-live-actions");
+const cameraPreviewActionsEl = document.getElementById("camera-preview-actions");
+const cameraUseBtn = document.getElementById("camera-use-btn");
+const cameraRetakeBtn = document.getElementById("camera-retake-btn");
 const liveTalkBtn = document.getElementById("live-talk-btn");
 const liveVoiceStatusEl = document.getElementById("live-voice-status");
 const micMeterEl = document.getElementById("mic-meter");
@@ -41,12 +46,16 @@ const micLevelEl = document.getElementById("mic-level");
 const clearChatBtn = document.getElementById("clear-chat-btn");
 
 let cameraStream = null;
+let pendingCameraBlob = null;
+let pendingPreviewUrl = null;
 let pendingTryOnRetryBtn = null;
 let mediaRecorder = null;
 let audioChunks = [];
 let recordTimerId = null;
 let meterRafId = null;
 let audioCtx = null;
+let liveRecognition = null;
+let liveTranscriptText = "";
 let chatHistoryEntries = [];
 
 const CHAT_STORE_KEY = "closet-kaki-chat-v1";
@@ -642,7 +651,14 @@ async function sendChat(messageText, { allowClientCache = true, autoTryOnPhoto =
   const hit = allowClientCache && !imgB64 ? state.cachedPlans[normKey(msg)] : null;
   if (hit) {
     const cachedCopy = { ...hit, cached: true };
-    const reply = `Here's your verified outfit plan for ${cachedCopy.context?.location || "Singapore"} (overall ${cachedCopy.critics?.overall || "-"}/10).`;
+    const firstDay = (cachedCopy.plan?.days || [])[0];
+    const firstNames = (firstDay?.item_details || []).map((i) => `${i.colour_main} ${i.subtype}`.trim()).filter(Boolean);
+    const outfitStr = firstNames.length ? `your ${firstNames.join(", ")}` : "this combo from your closet";
+    const loc = cachedCopy.context?.location || "Singapore";
+    const reply =
+      (cachedCopy.plan?.days || []).length > 1
+        ? `I planned ${cachedCopy.plan.days.length} cute looks for ${loc} — starting Day 1 with ${outfitStr}! Critics gave it ${cachedCopy.critics?.overall || "-"}/10.`
+        : `For ${loc}, I'd totally go with ${outfitStr}! Critics gave it ${cachedCopy.critics?.overall || "-"}/10.`;
     const msgEl = appendMessage("stylist", escapeHtml(reply));
     const cardEl = renderPlanCard(cachedCopy, cachedCopy.timings);
     msgEl.appendChild(cardEl);
@@ -863,6 +879,11 @@ function resetLiveTalkUI() {
     try { audioCtx.close(); } catch {}
     audioCtx = null;
   }
+  if (liveRecognition) {
+    try { liveRecognition.onend = null; liveRecognition.stop(); } catch {}
+    liveRecognition = null;
+  }
+  liveTranscriptText = "";
   if (micMeterEl) micMeterEl.hidden = true;
   if (micLevelEl) micLevelEl.style.width = "8%";
   if (liveTalkBtn) {
@@ -902,22 +923,30 @@ function startMicMeter(stream) {
 
 if (liveTalkBtn) {
   liveTalkBtn.addEventListener("click", async () => {
-    if (state.busy) return;
-    if (mediaRecorder && mediaRecorder.state === "recording") {
+    if (state.busy) {
+      liveVoiceStatusEl.innerHTML = "Still finishing the previous outfit — wait a second and tap again.";
+      return;
+    }
+    if ((mediaRecorder && mediaRecorder.state === "recording") || liveRecognition) {
       liveTalkBtn.disabled = true;
       liveTalkBtn.textContent = "⏳ Finishing…";
-      mediaRecorder.stop();
+      if (liveRecognition) {
+        try { liveRecognition.stop(); } catch {}
+      }
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+      }
       return;
     }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      cameraErrorEl.hidden = false;
-      cameraErrorEl.textContent = "Microphone is not available in this browser.";
-      return;
-    }
+
     cameraErrorEl.hidden = true;
+    liveTranscriptText = "";
     liveTalkBtn.disabled = true;
     liveTalkBtn.textContent = "⏳ Opening mic…";
-    liveVoiceStatusEl.innerHTML = "Requesting microphone permission…";
+    liveVoiceStatusEl.innerHTML = "<strong>Requesting mic…</strong> Click Allow if prompted at the top of your browser.";
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+
     try {
       const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       audioChunks = [];
@@ -927,21 +956,56 @@ if (liveTalkBtn) {
       mediaRecorder.ondataavailable = (e) => {
         if (e.data && e.data.size > 0) audioChunks.push(e.data);
       };
+
+      // Live real-time captions while speaking (instant interactive feedback!)
+      if (SpeechRec) {
+        try {
+          liveRecognition = new SpeechRec();
+          liveRecognition.lang = "en-SG";
+          liveRecognition.continuous = true;
+          liveRecognition.interimResults = true;
+          liveRecognition.onresult = (ev) => {
+            let full = "";
+            for (let i = 0; i < ev.results.length; i++) {
+              full += ev.results[i][0].transcript + " ";
+            }
+            liveTranscriptText = full.trim();
+            if (liveTranscriptText && liveVoiceStatusEl) {
+              liveVoiceStatusEl.innerHTML = `<strong>🎙️ Heard:</strong> "${escapeHtml(liveTranscriptText)}"`;
+            }
+          };
+          liveRecognition.onerror = () => {};
+          liveRecognition.start();
+        } catch {
+          liveRecognition = null;
+        }
+      }
+
       mediaRecorder.onstop = async () => {
         audioStream.getTracks().forEach((t) => t.stop());
         const snappedBlob = await captureCameraBlob();
+        const capturedLiveText = liveTranscriptText.trim();
         const finalMime = mediaRecorder.mimeType || pickedMime || "audio/webm";
         const ext = finalMime.includes("mp4") ? "mp4" : "webm";
         resetLiveTalkUI();
         stopCamera();
 
-        const audioBlob = new Blob(audioChunks, { type: finalMime });
-        if (audioBlob.size < 100) {
-          appendMessage("stylist", "Audio clip was too short — tap <strong>Live Stylist</strong> and speak for at least 1 second.");
+        const photoFile = snappedBlob ? new File([snappedBlob], "live-mirror.jpg", { type: "image/jpeg" }) : null;
+
+        // Fast path: if live captions already captured what you said, go straight to planning + dress-up!
+        if (capturedLiveText.length >= 3) {
+          sendChat(capturedLiveText, { allowClientCache: false, autoTryOnPhoto: photoFile });
           return;
         }
 
-        const transMsg = appendMessage("stylist", "<em>Transcribing your voice…</em>");
+        // Fallback path: transcribe via Gemini 3.5 Transcribe
+        const audioBlob = new Blob(audioChunks, { type: finalMime });
+        if (audioBlob.size < 100) {
+          appendMessage("stylist", "I didn't hear anything — tap <strong>Live Stylist</strong>, speak for 1–2 seconds, then tap Stop.");
+          return;
+        }
+
+        const transMsg = appendMessage("stylist", "<em>Transcribing your voice with Gemini 3.5 Transcribe…</em>");
         setBusy(true);
         try {
           const fd = new FormData();
@@ -953,10 +1017,9 @@ if (liveTalkBtn) {
           transMsg.remove();
           setBusy(false);
           if (!text) {
-            appendMessage("stylist", "I couldn't hear a request — try tapping <strong>Live Stylist</strong> again!");
+            appendMessage("stylist", "I couldn't catch that — try tapping <strong>Live Stylist</strong> and speaking a bit closer to the mic!");
             return;
           }
-          const photoFile = snappedBlob ? new File([snappedBlob], "live-mirror.jpg", { type: "image/jpeg" }) : null;
           sendChat(text, { allowClientCache: false, autoTryOnPhoto: photoFile });
         } catch (err) {
           setBusy(false);
@@ -970,7 +1033,7 @@ if (liveTalkBtn) {
       liveTalkBtn.classList.add("recording");
       const startTs = Date.now();
       liveTalkBtn.textContent = "🔴 Stop & Dress Me (0s)";
-      liveVoiceStatusEl.innerHTML = `<strong>● RECORDING — speak now!</strong> Tap the red button when done.`;
+      liveVoiceStatusEl.innerHTML = `<strong>● LISTENING — speak now!</strong> Your words will appear here live.`;
       recordTimerId = setInterval(() => {
         const s = Math.floor((Date.now() - startTs) / 1000);
         liveTalkBtn.textContent = `🔴 Stop & Dress Me (${s}s)`;
@@ -1013,11 +1076,27 @@ async function submitWearingPhoto(file, labelName) {
   }
 }
 
+function clearCameraPreview() {
+  pendingCameraBlob = null;
+  if (pendingPreviewUrl) {
+    URL.revokeObjectURL(pendingPreviewUrl);
+    pendingPreviewUrl = null;
+  }
+  if (cameraPreviewImgEl) {
+    cameraPreviewImgEl.src = "";
+    cameraPreviewImgEl.hidden = true;
+  }
+  cameraVideoEl.hidden = false;
+  if (cameraLiveActionsEl) cameraLiveActionsEl.hidden = false;
+  if (cameraPreviewActionsEl) cameraPreviewActionsEl.hidden = true;
+}
+
 function stopCamera() {
   if (mediaRecorder && mediaRecorder.state === "recording") {
     try { mediaRecorder.stop(); } catch {}
   }
   resetLiveTalkUI();
+  clearCameraPreview();
   if (cameraStream) {
     cameraStream.getTracks().forEach((t) => t.stop());
     cameraStream = null;
@@ -1066,13 +1145,36 @@ cameraSnapBtn.addEventListener("click", () => {
   ctx.drawImage(cameraVideoEl, 0, 0);
   cameraCanvasEl.toBlob(
     (blob) => {
-      stopCamera();
-      if (blob) submitWearingPhoto(blob, "live-camera.jpg");
+      if (!blob) return;
+      clearCameraPreview();
+      pendingCameraBlob = blob;
+      pendingPreviewUrl = URL.createObjectURL(blob);
+      cameraPreviewImgEl.src = pendingPreviewUrl;
+      cameraPreviewImgEl.hidden = false;
+      cameraVideoEl.hidden = true;
+      cameraLiveActionsEl.hidden = true;
+      cameraPreviewActionsEl.hidden = false;
+      liveVoiceStatusEl.innerHTML = "Happy with this shot? Tap <strong>Use This Photo</strong> or <strong>Retake</strong>.";
     },
     "image/jpeg",
     0.9
   );
 });
+
+if (cameraRetakeBtn) {
+  cameraRetakeBtn.addEventListener("click", () => {
+    clearCameraPreview();
+    liveVoiceStatusEl.innerHTML = `Step back slightly so your outfit is visible, then tap <strong>Judge What I'm Wearing</strong>.`;
+  });
+}
+
+if (cameraUseBtn) {
+  cameraUseBtn.addEventListener("click", () => {
+    const blob = pendingCameraBlob;
+    stopCamera();
+    if (blob) submitWearingPhoto(blob, "live-camera.jpg");
+  });
+}
 
 cameraUploadBtn.addEventListener("click", () => {
   stopCamera();
