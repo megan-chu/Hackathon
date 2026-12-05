@@ -22,3 +22,7 @@ UI_PLAN.md
 
 # Removed duplicate items (kept locally, never shipped)
 data/Removed/
+
+# README images (not needed in the container)
+docs/
+README.md

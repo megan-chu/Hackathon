@@ -28,6 +28,7 @@ try {
     gcloud run deploy $Service --source . `
         --project $Project --region $Region `
         --allow-unauthenticated --memory 1Gi --timeout 300 `
+        --min-instances 1 --cpu-boost `
         --env-vars-file $envFile --quiet
     if ($LASTEXITCODE -ne 0) {
         throw "Deploy failed. Read the build log link above, or run: gcloud builds list --project $Project --limit 1"

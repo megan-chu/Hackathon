@@ -229,7 +229,7 @@ def _execute_tool(
             store=False,
         )
         timings.append(meta)
-        # Highest existing number + 1 (ids have gaps, e.g. item-03 was removed), so we never reuse an id.
+        # Highest existing number + 1 (stays safe even if ids ever have gaps), so we never reuse an id.
         new_id = f"item-{max((int(i['id'].split('-')[1]) for i in wardrobe if i.get('id', '').startswith('item-')), default=0) + 1:02d}"
         data_uri = "data:image/jpeg;base64," + base64.b64encode(image_bytes).decode("ascii")
         record = {"id": new_id, "file": "uploaded.jpg", "thumb_url": data_uri, **tag_obj.model_dump()}

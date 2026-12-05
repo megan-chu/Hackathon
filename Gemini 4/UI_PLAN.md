@@ -91,8 +91,7 @@ button, `#dbeafe` hovers).
 ### 2.3 Action row
 - Row 1: **Today's Outfit** and **What am I wearing?** (both primary).
 - Row 2: the three example chips (on phone: one row that scrolls sideways, `overflow-x: auto; flex-wrap: nowrap`).
-- Remove the standalone dashed "Upload Body Photo" button. Ask for the photo the first time someone taps
-  **Try on** (keep it in browser memory as now), and show a small `Change photo` link next to Try-On after that.
+- Remove the standalone dashed "Upload Body Photo" button from the top bar. Clicking **Try on** immediately shows the cached demo fallback (`<100ms`) if no body photo is uploaded yet, and shows a small `Use my own photo` / `Change photo` link right next to the Try-On button/result so anyone can run live `gemini-nano-banana-2.1` Try-On without an alert gate.
 
 ---
 
@@ -102,7 +101,7 @@ button, `#dbeafe` hovers).
 2. Chat placeholder: `Where are you going today?` (the long example overflows on phones).
 3. Wardrobe tiles (`renderWardrobe`): remove `.item-id-pill` (`item-01`) and the `.item-sub` line
    (`top · smart-casual · cotton`). Keep the name and bucket tags. Keep ids in a `title` tooltip for debugging.
-4. Wardrobe heading: `My Wardrobe · 33 pieces`. Remove "Click to collapse / expand" (the chevron says it).
+4. Wardrobe heading: dynamic `My Wardrobe · ${state.items.length} pieces`. Remove "Click to collapse / expand" (the chevron says it).
    On phones (`max-width: 600px`) start the `<details>` closed: in `loadWardrobe`, set
    `open = window.innerWidth > 600`.
 5. Hover feedback: tiles and day cards `transform: translateY(-2px)` + shadow on hover; buttons darken on hover
@@ -125,3 +124,10 @@ button, `#dbeafe` hovers).
 - No fade-in-on-scroll, parallax or carousels.
 - Don't restyle while Phase 3–4 features are still changing; it gets redone.
 - Don't hide the `cached` label or fake pipeline ticks.
+
+---
+
+## Review Notes & `<100ms` Interaction Strategy
+- **Local UI interactions (`<16ms`):** Tab switching, wardrobe collapse/expand, camera modal open, and button `:active` feedback stay pure DOM/CSS. Add `content-visibility: auto` on `.item-card` and `decoding="async"` on thumbnails so 30+ images never jank on mobile.
+- **Instant Demo Chips (`<50ms`):** Preload cached plan cards (non-sensitive JSON only) in the background right after `loadWardrobe()`, so clicking any of the 3 example chips renders immediately in `<50ms` while syncing `session_id` state in the background so follow-up swaps still work live.
+- **Honest Live Gemini Calls (`<16ms` click feedback):** Live Gemini 4 inference (custom prompts, live Try-On, live "What am I wearing?") takes 5–35s over the network; every click immediately (<16ms) appends the user bubble and starts the live step-hint + elapsed timer so the UI never feels frozen.

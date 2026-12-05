@@ -104,6 +104,14 @@ def get_wardrobe():
     }
 
 
+@app.get("/api/demo-cache/plans")
+def get_demo_cache_plans():
+    """Return non-sensitive cached demo chip plans for <50ms client preload."""
+    from app.tryon import load_demo_cache
+    plans = load_demo_cache().get("plans") or {}
+    return {"plans": plans}
+
+
 @app.post("/api/plan")
 def create_plan(req: PlanRequest):
     if not req.text.strip():
@@ -142,18 +150,34 @@ def chat_endpoint(req: ChatRequest):
 
 @app.post("/api/tryon")
 async def tryon_endpoint(
-    body_photo: UploadFile = File(...),
+    body_photo: Optional[UploadFile] = File(None),
     item_ids: str = Form(...),
 ):
-    body_bytes = await body_photo.read()
-    if not body_bytes:
-        raise HTTPException(status_code=400, detail="Empty body photo")
     try:
         parsed_ids = json.loads(item_ids) if item_ids.strip().startswith("[") else [x.strip() for x in item_ids.split(",") if x.strip()]
     except Exception:
         parsed_ids = [x.strip() for x in item_ids.split(",") if x.strip()]
     if not parsed_ids:
         raise HTTPException(status_code=400, detail="No item_ids provided")
+
+    body_bytes = await body_photo.read() if body_photo is not None else b""
+    if not body_bytes:
+        from app.tryon import load_demo_cache
+        cached_tryon = load_demo_cache().get("tryon")
+        if cached_tryon and cached_tryon.get("image_data_url"):
+            return {
+                "image_data_url": cached_tryon["image_data_url"],
+                "cached": True,
+                "item_ids": cached_tryon.get("item_ids", parsed_ids),
+                "timing": {
+                    "step": "Try-On (Demo Fallback)",
+                    "model": "demo_cache",
+                    "latency_ms": 0,
+                    "status": "cached",
+                },
+            }
+        raise HTTPException(status_code=400, detail="Please upload a body photo first (no demo fallback cached yet).")
+
     try:
         return run_try_on(body_bytes, parsed_ids)
     except Exception as exc:

@@ -85,6 +85,21 @@ def _load_cached_plan(request: str) -> dict[str, Any] | None:
     return None
 
 
+def _load_any_cached_plan() -> dict[str, Any] | None:
+    if not DEMO_CACHE_PATH.exists():
+        return None
+    try:
+        cache = json.loads(DEMO_CACHE_PATH.read_text(encoding="utf-8"))
+        plans = cache.get("plans") or {}
+        if plans:
+            res = copy.deepcopy(next(iter(plans.values())))
+            res["cached"] = True
+            return res
+    except Exception:
+        return None
+    return None
+
+
 def save_cached_plan(request: str, result: dict[str, Any]) -> None:
     cache: dict[str, Any] = {}
     if DEMO_CACHE_PATH.exists():
@@ -329,13 +344,21 @@ def run_plan_pipeline(
         m_plan["step"] = "Fixer (User Swap)"
         timings.append(m_plan)
     else:
-        plan_obj, m_plan = run_planner(
-            request,
-            context,
-            wardrobe_items,
-            use_deep=is_hard_trip(request),
-        )
-        timings.append(m_plan)
+        try:
+            plan_obj, m_plan = run_planner(
+                request,
+                context,
+                wardrobe_items,
+                use_deep=is_hard_trip(request),
+            )
+            timings.append(m_plan)
+        except Exception as exc:
+            # Fallback to cached plan if live Gemini fails (e.g. Today's Outfit resilience)
+            fallback = _load_cached_plan(request) or _load_any_cached_plan()
+            if fallback:
+                print(f"[PIPELINE] Live planner failed ({exc}); serving cached fallback.", flush=True)
+                return fallback
+            raise
 
     # Step 3: Deterministic Rule Checker FIRST (0ms, no LLM)
     t_rc = time.perf_counter()

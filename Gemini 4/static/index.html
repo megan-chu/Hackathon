@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Closet Kaki — Singapore AI Stylist</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
@@ -11,40 +14,37 @@
     <div class="header-inner">
       <div>
         <h1>Closet Kaki</h1>
-        <p class="pitch">Dresses you for 33°C outside and 18°C aircon inside — only from clothes you already own.</p>
+        <p class="pitch">Dresses you for 33°C outside and 18°C aircon inside — only from clothes you own.</p>
       </div>
       <div class="header-badges">
-        <span class="badge badge-sg">🇸🇬 33°C Out / 18°C Aircon</span>
-        <span class="badge badge-gemini" id="item-count-badge">Loading wardrobe…</span>
+        <span class="badge badge-sg">Singapore · 33°C out / 18°C aircon</span>
+        <span class="badge badge-count" id="item-count-badge">Loading wardrobe…</span>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- STYLIST CHAT (PRIMARY ABOVE-THE-FOLD AREA) -->
+    <!-- STYLIST CHAT -->
     <section class="chat-section">
       <div class="chat-top-bar">
-        <div class="quick-actions">
-          <button id="btn-today" class="btn-primary">✨ Today's Outfit (SG)</button>
-          <button type="button" class="btn-wearing" id="wearing-btn" title="Open live camera or upload a photo of what you're wearing">
+        <div class="action-row-primary">
+          <button id="btn-today" class="btn-primary">Today's Outfit</button>
+          <button type="button" class="btn-primary" id="wearing-btn" title="Open live camera or upload a photo of what you're wearing">
             📷 What am I wearing?
           </button>
           <input type="file" id="wearing-input" accept="image/*" capture="user" hidden />
+          <input type="file" id="body-photo-input" accept="image/*" hidden />
+        </div>
+        <div class="action-row-chips">
           <button class="chip" data-prompt="Client meeting in the CBD, then hawker dinner">Client meeting + hawker</button>
           <button class="chip" data-prompt="4 days in Tokyo in April, 1 work meeting, cabin bag only">4 days Tokyo (April)</button>
           <button class="chip" data-prompt="Saturday brunch and a wedding dinner">Brunch + wedding dinner</button>
-          <label class="btn-body-upload" id="body-photo-label" title="Kept in browser memory only — never stored on disk">
-            🧍 <span id="body-photo-text">Upload Body Photo (for Try-On)</span>
-            <input type="file" id="body-photo-input" accept="image/*" hidden />
-          </label>
         </div>
       </div>
 
       <div id="chat-log" class="chat-log" aria-live="polite">
         <div class="msg msg-stylist">
-          <div class="bubble">
-            <strong>Stylist Chat:</strong> Hey! Tap <strong>Today's Outfit</strong> or pick a trip/occasion above. I'll check the weather, dress you only from your 33 owned pieces, and run every outfit past the Rule Checker &amp; 3 Fashion Critics.
-          </div>
+          <div class="bubble">Hi! Tap <strong>Today's Outfit</strong>, or tell me where you're going.</div>
         </div>
       </div>
 
@@ -56,7 +56,7 @@
         <input
           type="text"
           id="chat-input"
-          placeholder="Ask your stylist… e.g. 'What should I wear today?' or 'Too formal, swap the shoes'"
+          placeholder="Where are you going today?"
           autocomplete="off"
         />
         <button type="submit" id="chat-send-btn" class="btn-send">Send</button>
@@ -67,11 +67,10 @@
       </div>
     </section>
 
-    <!-- MY WARDROBE (COLLAPSIBLE / 3 TABS) -->
-    <details class="wardrobe-details" open>
+    <!-- MY WARDROBE -->
+    <details class="wardrobe-details" id="wardrobe-details" open>
       <summary class="wardrobe-summary">
-        <span>My Wardrobe (33 Real Items)</span>
-        <span class="summary-hint">Click to collapse / expand</span>
+        <span id="wardrobe-heading">My Wardrobe</span>
       </summary>
       <section class="wardrobe-section">
         <div class="section-top">
@@ -90,14 +89,14 @@
   </main>
 
   <footer class="app-footer">
-    <p>Built for JustBuildLah with Gemini 4 · Powered by Gemini 4 Hydrogen, Neon, Carbon &amp; Nano Banana 2.1</p>
+    <p>Built for JustBuildLah · Gemini 4 Hydrogen, Neon, Carbon · Nano Banana 2.1</p>
   </footer>
 
   <!-- LIVE WEBCAM MODAL FOR "WHAT AM I WEARING?" -->
   <div id="camera-modal" class="modal-backdrop" hidden>
     <div class="modal-card">
       <div class="modal-head">
-        <h3>📷 What am I wearing?</h3>
+        <h3>What am I wearing?</h3>
         <button type="button" id="camera-close-btn" class="link-btn">✕ Close</button>
       </div>
       <div class="camera-stage">
@@ -106,7 +105,7 @@
       </div>
       <div id="camera-error" class="gap-banner" hidden></div>
       <div class="modal-actions">
-        <button type="button" id="camera-snap-btn" class="btn-wearing">📸 Snap &amp; Judge My Outfit</button>
+        <button type="button" id="camera-snap-btn" class="btn-primary">📸 Snap &amp; Judge My Outfit</button>
         <button type="button" id="camera-upload-btn" class="chip">📁 Upload Photo Instead</button>
       </div>
     </div>
