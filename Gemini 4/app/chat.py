@@ -123,6 +123,20 @@ CHAT_TOOLS = [
             },
         },
     },
+    {
+        "type": "function",
+        "name": "should_i_buy",
+        "description": "Advise whether the user should buy a clothing item shown in an attached photo/screenshot by checking their real wardrobe for duplicates, Singapore climate fit, and outfits it pairs with.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "question": {
+                    "type": "string",
+                    "description": "The user's shopping question or context (e.g. 'Should I buy this for work?').",
+                }
+            },
+        },
+    },
 ]
 
 
@@ -282,9 +296,46 @@ def _execute_tool(
         cards.append({"type": "new_item", "data": record})
         return {"ok": True, "id": new_id, "description": record["description"], "buckets": record["buckets"]}, cards, timings
 
+    if name == "should_i_buy":
+        if not image_bytes:
+            return {"ok": False, "error": "Please paste or attach a screenshot of the item first."}, cards, timings
+        from app.gemini import prepare_image_b64
+        from app.pipeline import _short_wardrobe_lines
+        b64, mime = prepare_image_b64(image_bytes)
+        q = args.get("question") or "Should I buy this?"
+        prompt = (
+            "You are a warm, honest Seoul-trained Singapore bestie stylist. The user is asking whether to buy the "
+            f"clothing item in this image: \"{q}\"\n\n"
+            f"USER'S REAL WARDROBE:\n{_short_wardrobe_lines(wardrobe)}\n\n"
+            "Give a punchy, practical 3-part answer in plain text (max 80 words):\n"
+            "1. Verdict: BUY, MAYBE, or SKIP.\n"
+            "2. Closet check: Do they already own something very similar (name it), or does it fill a real gap (e.g. lightweight blazer, rain-friendly shoes)?\n"
+            "3. Best pairings: Name 2–3 specific items they already own that it would pair with for Singapore weather/aircon."
+        )
+        t_b = time.perf_counter()
+        client = get_client()
+        resp = client.interactions.create(
+            model=FAST_MODEL,
+            input=[{"type": "text", "text": prompt}, {"type": "image", "data": b64, "mime_type": mime}],
+            generation_config={"thinking_level": FAST_THINKING_LEVEL},
+            store=False,
+        )
+        lat_b = int((time.perf_counter() - t_b) * 1000)
+        advice = (resp.output_text or "").strip()
+        print(f"[GEMINI] step=Shopping Advisor model={FAST_MODEL} latency={lat_b}ms status=ok", flush=True)
+        timings.append({"step": "Shopping Advisor", "model": FAST_MODEL, "latency_ms": lat_b, "status": "ok"})
+        cards.append({"type": "buy_advice", "data": {"advice": advice}})
+        return {"ok": True, "advice": advice}, cards, timings
+
     if name == "check_my_outfit":
-        cards.append({"type": "info", "data": {"message": "Use the 'What am I wearing?' camera button (coming in Phase 5)!"}})
-        return {"ok": True, "note": "Live Outfit Scanner endpoint activates in Phase 5."}, cards, timings
+        if not image_bytes:
+            return {"ok": False, "error": "Please attach or snap a photo of what you're wearing first."}, cards, timings
+        from app.wearing import DEFAULT_OCCASION, scan_outfit
+        occ = args.get("occasion") or DEFAULT_OCCASION
+        result = scan_outfit(image_bytes, occasion=occ, live_weather=False)
+        timings.extend(result.get("timings") or [])
+        cards.append({"type": "wearing", "data": result})
+        return {"ok": True, "summary": result.get("summary")}, cards, timings
 
     return {"ok": False, "error": f"Unknown tool: {name}"}, cards, timings
 
@@ -377,10 +428,16 @@ def handle_chat_turn(
                 "result": json.dumps(summary, ensure_ascii=False),
             })
 
-        # Skip extra Gemini reply call when a plan card was returned (saves ~2.5-4s)
+        # Skip extra Gemini reply call when a plan, wearing, or buy_advice card was returned
         plan_cards = [c for c in cards if c.get("type") == "plan"]
+        wearing_cards = [c for c in cards if c.get("type") == "wearing"]
+        buy_cards = [c for c in cards if c.get("type") == "buy_advice"]
         if plan_cards:
             reply_text = _build_plan_reply(plan_cards[-1]["data"])
+        elif wearing_cards:
+            reply_text = wearing_cards[-1]["data"].get("summary") or "Here's what the critics think of your outfit!"
+        elif buy_cards:
+            reply_text = buy_cards[-1]["data"]["advice"]
         else:
             # Keep Gemini reply for non-plan tools
             t1 = time.perf_counter()

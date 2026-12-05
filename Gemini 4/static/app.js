@@ -713,6 +713,8 @@ async function sendChat(messageText, { allowClientCache = true, autoTryOnPhoto =
         const cardEl = renderPlanCard(card.data, data.timings);
         loadingMsg.appendChild(cardEl);
         if (!firstTryOnBtn) firstTryOnBtn = cardEl.querySelector(".btn-tryon");
+      } else if (card.type === "wearing") {
+        loadingMsg.appendChild(renderWearingCard(card.data));
       } else if (card.type === "new_item") {
         state.items.push(card.data);
         updateCounts();
@@ -763,13 +765,32 @@ document.querySelectorAll(".chip").forEach((chip) => {
 photoInputEl.addEventListener("change", () => {
   const file = photoInputEl.files && photoInputEl.files[0];
   if (!file) return;
+  attachChatImageFile(file);
+});
+
+function attachChatImageFile(file, label) {
   const reader = new FileReader();
   reader.onload = () => {
     state.pendingPhotoB64 = reader.result;
-    photoPreviewName.textContent = `Attached: ${file.name}`;
+    photoPreviewName.textContent = `Attached: ${label || file.name || "pasted screenshot"}`;
     photoPreviewBar.hidden = false;
   };
   reader.readAsDataURL(file);
+}
+
+chatInputEl.addEventListener("paste", (e) => {
+  const items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type && item.type.startsWith("image/")) {
+      const file = item.getAsFile();
+      if (file) {
+        e.preventDefault();
+        attachChatImageFile(file, "pasted-screenshot.png");
+        break;
+      }
+    }
+  }
 });
 
 photoClearBtn.addEventListener("click", () => {
