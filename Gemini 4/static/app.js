@@ -22,7 +22,16 @@ const photoClearBtn = document.getElementById("photo-clear-btn");
 const bodyPhotoInputEl = document.getElementById("body-photo-input");
 const bodyPhotoLabelEl = document.getElementById("body-photo-label");
 const bodyPhotoTextEl = document.getElementById("body-photo-text");
+const wearingBtn = document.getElementById("wearing-btn");
 const wearingInputEl = document.getElementById("wearing-input");
+const cameraModalEl = document.getElementById("camera-modal");
+const cameraVideoEl = document.getElementById("camera-video");
+const cameraCanvasEl = document.getElementById("camera-canvas");
+const cameraErrorEl = document.getElementById("camera-error");
+const cameraSnapBtn = document.getElementById("camera-snap-btn");
+const cameraUploadBtn = document.getElementById("camera-upload-btn");
+const cameraCloseBtn = document.getElementById("camera-close-btn");
+let cameraStream = null;
 
 function escapeHtml(str) {
   return String(str ?? "")
@@ -358,12 +367,9 @@ function renderWearingCard(data) {
   return card;
 }
 
-wearingInputEl.addEventListener("change", async () => {
-  const file = wearingInputEl.files && wearingInputEl.files[0];
+async function submitWearingPhoto(file, labelName) {
   if (!file || state.busy) return;
-  wearingInputEl.value = "";
-
-  appendMessage("user", `📷 Checking what I'm wearing (${escapeHtml(file.name)})…`);
+  appendMessage("user", `📷 Checking what I'm wearing (${escapeHtml(labelName || file.name || "live camera")})…`);
   const loadingMsg = appendMessage(
     "stylist",
     "<em>Outfit Scanner matching against your 6×6 contact sheet → Rule Checker &amp; 3 Critics…</em>"
@@ -372,7 +378,7 @@ wearingInputEl.addEventListener("change", async () => {
 
   try {
     const fd = new FormData();
-    fd.append("photo", file);
+    fd.append("photo", file, labelName || "live-camera.jpg");
     const res = await fetch("/api/wearing", { method: "POST", body: fd });
     if (!res.ok) throw new Error(await res.text());
     const data = await res.json();
@@ -384,6 +390,74 @@ wearingInputEl.addEventListener("change", async () => {
   } finally {
     setBusy(false);
   }
+}
+
+function stopCamera() {
+  if (cameraStream) {
+    cameraStream.getTracks().forEach((t) => t.stop());
+    cameraStream = null;
+  }
+  cameraVideoEl.srcObject = null;
+  cameraModalEl.hidden = true;
+}
+
+async function openCameraModal() {
+  if (state.busy) return;
+  cameraErrorEl.hidden = true;
+  cameraSnapBtn.disabled = false;
+  cameraModalEl.hidden = false;
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    cameraErrorEl.hidden = false;
+    cameraErrorEl.textContent = "Live camera API not available in this browser. Use 'Upload Photo Instead' below.";
+    cameraSnapBtn.disabled = true;
+    return;
+  }
+
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 960 } },
+      audio: false,
+    });
+    cameraVideoEl.srcObject = cameraStream;
+  } catch (err) {
+    cameraErrorEl.hidden = false;
+    cameraErrorEl.textContent = `Camera permission blocked or unavailable (${err.message}). Use 'Upload Photo Instead' below.`;
+    cameraSnapBtn.disabled = true;
+  }
+}
+
+wearingBtn.addEventListener("click", openCameraModal);
+cameraCloseBtn.addEventListener("click", stopCamera);
+cameraModalEl.addEventListener("click", (e) => {
+  if (e.target === cameraModalEl) stopCamera();
+});
+
+cameraSnapBtn.addEventListener("click", () => {
+  if (!cameraStream || !cameraVideoEl.videoWidth) return;
+  cameraCanvasEl.width = cameraVideoEl.videoWidth;
+  cameraCanvasEl.height = cameraVideoEl.videoHeight;
+  const ctx = cameraCanvasEl.getContext("2d");
+  ctx.drawImage(cameraVideoEl, 0, 0);
+  cameraCanvasEl.toBlob(
+    (blob) => {
+      stopCamera();
+      if (blob) submitWearingPhoto(blob, "live-camera.jpg");
+    },
+    "image/jpeg",
+    0.9
+  );
+});
+
+cameraUploadBtn.addEventListener("click", () => {
+  stopCamera();
+  wearingInputEl.click();
+});
+
+wearingInputEl.addEventListener("change", () => {
+  const file = wearingInputEl.files && wearingInputEl.files[0];
+  wearingInputEl.value = "";
+  if (file) submitWearingPhoto(file, file.name);
 });
 
 async function sendChat(messageText) {

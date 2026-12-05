@@ -26,10 +26,10 @@
       <div class="chat-top-bar">
         <div class="quick-actions">
           <button id="btn-today" class="btn-primary">✨ Today's Outfit (SG)</button>
-          <label class="btn-wearing" id="wearing-label" title="Snap or upload a live photo of what you're wearing">
+          <button type="button" class="btn-wearing" id="wearing-btn" title="Open live camera or upload a photo of what you're wearing">
             📷 What am I wearing?
-            <input type="file" id="wearing-input" accept="image/*" capture="user" hidden />
-          </label>
+          </button>
+          <input type="file" id="wearing-input" accept="image/*" capture="user" hidden />
           <button class="chip" data-prompt="Client meeting in the CBD, then hawker dinner">Client meeting + hawker</button>
           <button class="chip" data-prompt="4 days in Tokyo in April, 1 work meeting, cabin bag only">4 days Tokyo (April)</button>
           <button class="chip" data-prompt="Saturday brunch and a wedding dinner">Brunch + wedding dinner</button>
@@ -92,6 +92,25 @@
   <footer class="app-footer">
     <p>Built for JustBuildLah with Gemini 4 · Powered by Gemini 4 Hydrogen, Neon, Carbon &amp; Nano Banana 2.1</p>
   </footer>
+
+  <!-- LIVE WEBCAM MODAL FOR "WHAT AM I WEARING?" -->
+  <div id="camera-modal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>📷 What am I wearing?</h3>
+        <button type="button" id="camera-close-btn" class="link-btn">✕ Close</button>
+      </div>
+      <div class="camera-stage">
+        <video id="camera-video" autoplay playsinline muted></video>
+        <canvas id="camera-canvas" hidden></canvas>
+      </div>
+      <div id="camera-error" class="gap-banner" hidden></div>
+      <div class="modal-actions">
+        <button type="button" id="camera-snap-btn" class="btn-wearing">📸 Snap &amp; Judge My Outfit</button>
+        <button type="button" id="camera-upload-btn" class="chip">📁 Upload Photo Instead</button>
+      </div>
+    </div>
+  </div>
 
   <script src="/static/app.js"></script>
 </body>
