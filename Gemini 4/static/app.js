@@ -30,6 +30,7 @@ const wearingInputEl = document.getElementById("wearing-input");
 const cameraModalEl = document.getElementById("camera-modal");
 const cameraVideoEl = document.getElementById("camera-video");
 const cameraPreviewImgEl = document.getElementById("camera-preview-img");
+const cameraCountdownEl = document.getElementById("camera-countdown");
 const cameraCanvasEl = document.getElementById("camera-canvas");
 const cameraErrorEl = document.getElementById("camera-error");
 const cameraSnapBtn = document.getElementById("camera-snap-btn");
@@ -48,6 +49,7 @@ const clearChatBtn = document.getElementById("clear-chat-btn");
 let cameraStream = null;
 let pendingCameraBlob = null;
 let pendingPreviewUrl = null;
+let snapCountdownId = null;
 let pendingTryOnRetryBtn = null;
 let mediaRecorder = null;
 let audioChunks = [];
@@ -485,14 +487,13 @@ async function handleTryOnClick(btn) {
   btn.disabled = true;
   const origText = btn.textContent;
   // "Before" = the photo already in browser memory (never uploaded anywhere new, never stored).
-  const beforeUrl = state.bodyPhotoFile ? URL.createObjectURL(state.bodyPhotoFile) : null;
-  btn.textContent = state.bodyPhotoFile ? "Dressing you… ~15s" : "Loading Try-On…";
+  // Private demo link with no photo picked: the server dresses the default full-body photo.
+  const beforeUrl = state.bodyPhotoFile
+    ? URL.createObjectURL(state.bodyPhotoFile)
+    : IS_DEMO_MODE ? "/api/tryon/default-photo?demo=kaki" : null;
+  btn.textContent = "Dressing you… ~15s";
   resultEl.hidden = false;
-  resultEl.innerHTML = `<div class="tryon-meta">${
-    state.bodyPhotoFile
-      ? "Dressing you… ~15s (Nano Banana 2.1)"
-      : "Loading cached demo Try-On…"
-  }</div>`;
+  resultEl.innerHTML = `<div class="tryon-meta">Dressing you… ~15s (Nano Banana 2.1)</div>`;
 
   try {
     const fd = new FormData();
@@ -921,128 +922,108 @@ function startMicMeter(stream) {
   } catch {}
 }
 
+async function finishLiveTalkWithText(text, snappedBlob) {
+  resetLiveTalkUI();
+  stopCamera();
+  const clean = (text || "").trim();
+  if (!clean) {
+    appendMessage("stylist", "I didn't catch that — tap <strong>Live Stylist</strong> and speak clearly after the red button appears.");
+    return;
+  }
+  const photoFile = snappedBlob ? new File([snappedBlob], "live-mirror.jpg", { type: "image/jpeg" }) : null;
+  sendChat(clean, { allowClientCache: false, autoTryOnPhoto: photoFile });
+}
+
+async function startMediaRecorderTalk() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    resetLiveTalkUI();
+    cameraErrorEl.hidden = false;
+    cameraErrorEl.textContent = "Microphone is not available in this browser.";
+    return;
+  }
+  liveTalkBtn.disabled = true;
+  liveTalkBtn.textContent = "⏳ Opening mic…";
+  liveVoiceStatusEl.innerHTML = "<strong>Requesting mic…</strong> Click Allow if prompted.";
+  try {
+    const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioChunks = [];
+    const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
+    const pickedMime = candidates.find((m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)) || "";
+    mediaRecorder = pickedMime ? new MediaRecorder(audioStream, { mimeType: pickedMime }) : new MediaRecorder(audioStream);
+    mediaRecorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) audioChunks.push(e.data);
+    };
+    mediaRecorder.onstop = async () => {
+      audioStream.getTracks().forEach((t) => t.stop());
+      const snappedBlob = await captureCameraBlob();
+      const finalMime = mediaRecorder.mimeType || pickedMime || "audio/webm";
+      const ext = finalMime.includes("mp4") ? "mp4" : "webm";
+      resetLiveTalkUI();
+      stopCamera();
+
+      const audioBlob = new Blob(audioChunks, { type: finalMime });
+      if (audioBlob.size < 100) {
+        appendMessage("stylist", "Audio clip was too short — speak for 1–2 seconds before tapping Stop.");
+        return;
+      }
+
+      const transMsg = appendMessage("stylist", "<em>Transcribing with Gemini 3.5 Transcribe…</em>");
+      setBusy(true);
+      try {
+        const fd = new FormData();
+        fd.append("audio", audioBlob, `voice.${ext}`);
+        const res = await fetch("/api/voice/transcribe", { method: "POST", body: fd });
+        if (!res.ok) throw new Error(await res.text());
+        const data = await res.json();
+        const text = (data.transcript || "").trim();
+        transMsg.remove();
+        setBusy(false);
+        if (!text) {
+          appendMessage("stylist", "I couldn't catch that — try speaking a bit closer to the mic!");
+          return;
+        }
+        const photoFile = snappedBlob ? new File([snappedBlob], "live-mirror.jpg", { type: "image/jpeg" }) : null;
+        sendChat(text, { allowClientCache: false, autoTryOnPhoto: photoFile });
+      } catch (err) {
+        setBusy(false);
+        transMsg.querySelector(".bubble").innerHTML = `<strong>Voice Error:</strong> ${escapeHtml(err.message)}`;
+      }
+    };
+
+    mediaRecorder.start(250);
+    startMicMeter(audioStream);
+    liveTalkBtn.disabled = false;
+    liveTalkBtn.classList.add("recording");
+    const startTs = Date.now();
+    liveTalkBtn.textContent = "🔴 Stop & Dress Me (0s)";
+    liveVoiceStatusEl.innerHTML = `<strong>● RECORDING — speak now!</strong> Tap the red button when done.`;
+    recordTimerId = setInterval(() => {
+      const s = Math.floor((Date.now() - startTs) / 1000);
+      liveTalkBtn.textContent = `🔴 Stop & Dress Me (${s}s)`;
+    }, 1000);
+  } catch (err) {
+    resetLiveTalkUI();
+    cameraErrorEl.hidden = false;
+    cameraErrorEl.textContent = `Mic blocked or unavailable (${err.message}). Check browser site permissions.`;
+  }
+}
+
 if (liveTalkBtn) {
   liveTalkBtn.addEventListener("click", async () => {
     if (state.busy) {
       liveVoiceStatusEl.innerHTML = "Still finishing the previous outfit — wait a second and tap again.";
       return;
     }
-    if ((mediaRecorder && mediaRecorder.state === "recording") || liveRecognition) {
+
+    if (mediaRecorder && mediaRecorder.state === "recording") {
       liveTalkBtn.disabled = true;
-      liveTalkBtn.textContent = "⏳ Finishing…";
-      if (liveRecognition) {
-        try { liveRecognition.stop(); } catch {}
-      }
-      if (mediaRecorder && mediaRecorder.state === "recording") {
-        mediaRecorder.stop();
-      }
+      liveTalkBtn.textContent = "⏳ Transcribing…";
+      mediaRecorder.stop();
       return;
     }
 
     cameraErrorEl.hidden = true;
-    liveTranscriptText = "";
-    liveTalkBtn.disabled = true;
-    liveTalkBtn.textContent = "⏳ Opening mic…";
-    liveVoiceStatusEl.innerHTML = "<strong>Requesting mic…</strong> Click Allow if prompted at the top of your browser.";
-
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-    try {
-      const audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      audioChunks = [];
-      const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
-      const pickedMime = candidates.find((m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)) || "";
-      mediaRecorder = pickedMime ? new MediaRecorder(audioStream, { mimeType: pickedMime }) : new MediaRecorder(audioStream);
-      mediaRecorder.ondataavailable = (e) => {
-        if (e.data && e.data.size > 0) audioChunks.push(e.data);
-      };
-
-      // Live real-time captions while speaking (instant interactive feedback!)
-      if (SpeechRec) {
-        try {
-          liveRecognition = new SpeechRec();
-          liveRecognition.lang = "en-SG";
-          liveRecognition.continuous = true;
-          liveRecognition.interimResults = true;
-          liveRecognition.onresult = (ev) => {
-            let full = "";
-            for (let i = 0; i < ev.results.length; i++) {
-              full += ev.results[i][0].transcript + " ";
-            }
-            liveTranscriptText = full.trim();
-            if (liveTranscriptText && liveVoiceStatusEl) {
-              liveVoiceStatusEl.innerHTML = `<strong>🎙️ Heard:</strong> "${escapeHtml(liveTranscriptText)}"`;
-            }
-          };
-          liveRecognition.onerror = () => {};
-          liveRecognition.start();
-        } catch {
-          liveRecognition = null;
-        }
-      }
-
-      mediaRecorder.onstop = async () => {
-        audioStream.getTracks().forEach((t) => t.stop());
-        const snappedBlob = await captureCameraBlob();
-        const capturedLiveText = liveTranscriptText.trim();
-        const finalMime = mediaRecorder.mimeType || pickedMime || "audio/webm";
-        const ext = finalMime.includes("mp4") ? "mp4" : "webm";
-        resetLiveTalkUI();
-        stopCamera();
-
-        const photoFile = snappedBlob ? new File([snappedBlob], "live-mirror.jpg", { type: "image/jpeg" }) : null;
-
-        // Fast path: if live captions already captured what you said, go straight to planning + dress-up!
-        if (capturedLiveText.length >= 3) {
-          sendChat(capturedLiveText, { allowClientCache: false, autoTryOnPhoto: photoFile });
-          return;
-        }
-
-        // Fallback path: transcribe via Gemini 3.5 Transcribe
-        const audioBlob = new Blob(audioChunks, { type: finalMime });
-        if (audioBlob.size < 100) {
-          appendMessage("stylist", "I didn't hear anything — tap <strong>Live Stylist</strong>, speak for 1–2 seconds, then tap Stop.");
-          return;
-        }
-
-        const transMsg = appendMessage("stylist", "<em>Transcribing your voice with Gemini 3.5 Transcribe…</em>");
-        setBusy(true);
-        try {
-          const fd = new FormData();
-          fd.append("audio", audioBlob, `voice.${ext}`);
-          const res = await fetch("/api/voice/transcribe", { method: "POST", body: fd });
-          if (!res.ok) throw new Error(await res.text());
-          const data = await res.json();
-          const text = (data.transcript || "").trim();
-          transMsg.remove();
-          setBusy(false);
-          if (!text) {
-            appendMessage("stylist", "I couldn't catch that — try tapping <strong>Live Stylist</strong> and speaking a bit closer to the mic!");
-            return;
-          }
-          sendChat(text, { allowClientCache: false, autoTryOnPhoto: photoFile });
-        } catch (err) {
-          setBusy(false);
-          transMsg.querySelector(".bubble").innerHTML = `<strong>Voice Error:</strong> ${escapeHtml(err.message)}`;
-        }
-      };
-
-      mediaRecorder.start(250);
-      startMicMeter(audioStream);
-      liveTalkBtn.disabled = false;
-      liveTalkBtn.classList.add("recording");
-      const startTs = Date.now();
-      liveTalkBtn.textContent = "🔴 Stop & Dress Me (0s)";
-      liveVoiceStatusEl.innerHTML = `<strong>● LISTENING — speak now!</strong> Your words will appear here live.`;
-      recordTimerId = setInterval(() => {
-        const s = Math.floor((Date.now() - startTs) / 1000);
-        liveTalkBtn.textContent = `🔴 Stop & Dress Me (${s}s)`;
-      }, 1000);
-    } catch (err) {
-      resetLiveTalkUI();
-      cameraErrorEl.hidden = false;
-      cameraErrorEl.textContent = `Mic permission blocked or unavailable: ${err.message}`;
-    }
+    await startMediaRecorderTalk();
   });
 }
 
@@ -1091,7 +1072,20 @@ function clearCameraPreview() {
   if (cameraPreviewActionsEl) cameraPreviewActionsEl.hidden = true;
 }
 
+function cancelSnapCountdown() {
+  if (snapCountdownId) {
+    clearInterval(snapCountdownId);
+    snapCountdownId = null;
+  }
+  if (cameraCountdownEl) cameraCountdownEl.hidden = true;
+  if (cameraSnapBtn) {
+    cameraSnapBtn.disabled = false;
+    cameraSnapBtn.textContent = "📸 Judge What I'm Wearing";
+  }
+}
+
 function stopCamera() {
+  cancelSnapCountdown();
   if (mediaRecorder && mediaRecorder.state === "recording") {
     try { mediaRecorder.stop(); } catch {}
   }
@@ -1137,7 +1131,7 @@ cameraModalEl.addEventListener("click", (e) => {
   if (e.target === cameraModalEl) stopCamera();
 });
 
-cameraSnapBtn.addEventListener("click", () => {
+function captureAndPreviewWearing() {
   if (!cameraStream || !cameraVideoEl.videoWidth) return;
   cameraCanvasEl.width = cameraVideoEl.videoWidth;
   cameraCanvasEl.height = cameraVideoEl.videoHeight;
@@ -1159,6 +1153,30 @@ cameraSnapBtn.addEventListener("click", () => {
     "image/jpeg",
     0.9
   );
+}
+
+cameraSnapBtn.addEventListener("click", () => {
+  if (!cameraStream || !cameraVideoEl.videoWidth) return;
+  if (snapCountdownId) {
+    cancelSnapCountdown();
+    liveVoiceStatusEl.innerHTML = "Countdown cancelled — tap <strong>Judge What I'm Wearing</strong> when ready.";
+    return;
+  }
+  let secsLeft = 5;
+  cameraCountdownEl.textContent = String(secsLeft);
+  cameraCountdownEl.hidden = false;
+  cameraSnapBtn.textContent = `⏳ Snapping in ${secsLeft}s… (Cancel)`;
+  liveVoiceStatusEl.innerHTML = "<strong>Step back!</strong> Taking your full-body photo in 5 seconds…";
+  snapCountdownId = setInterval(() => {
+    secsLeft -= 1;
+    if (secsLeft <= 0) {
+      cancelSnapCountdown();
+      captureAndPreviewWearing();
+    } else {
+      cameraCountdownEl.textContent = String(secsLeft);
+      cameraSnapBtn.textContent = `⏳ Snapping in ${secsLeft}s… (Cancel)`;
+    }
+  }, 1000);
 });
 
 if (cameraRetakeBtn) {
