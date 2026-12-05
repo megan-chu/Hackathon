@@ -18,3 +18,7 @@ tests/
 BUILD_PROMPT.md
 ARCHITECTURE.md
 NOTES.md
+UI_PLAN.md
+
+# Removed duplicate items (kept locally, never shipped)
+data/Removed/

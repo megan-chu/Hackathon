@@ -98,54 +98,6 @@
     "needs_review": false
   },
   {
-    "id": "item-03",
-    "file": "PXL_20261204_112807151.jpg",
-    "category": "top",
-    "subtype": "blouse",
-    "colour_main": "white",
-    "colour_secondary": [],
-    "is_neutral": true,
-    "pattern": "solid",
-    "material_guess": "linen",
-    "thickness": "light",
-    "breathability": "high",
-    "warmth": 1,
-    "wrinkle_prone": true,
-    "packable": true,
-    "fit": "oversized",
-    "sleeve_length": "short",
-    "length": "regular",
-    "neckline": "collar",
-    "coverage": "covers shoulders",
-    "style": [
-      "minimal",
-      "classic"
-    ],
-    "formality": "smart-casual",
-    "occasions": [
-      "office",
-      "brunch",
-      "hawker dinner",
-      "travel"
-    ],
-    "climate": [
-      "hot-humid",
-      "mild"
-    ],
-    "layer_role": "base",
-    "aircon_layer": false,
-    "rain_ok": null,
-    "walk_ok": null,
-    "buckets": [
-      "Daily",
-      "Work",
-      "Travel OOTD"
-    ],
-    "description": "White oversized collared linen blouse with short cuffed sleeves",
-    "confidence": 0.9,
-    "needs_review": false
-  },
-  {
     "id": "item-04",
     "file": "PXL_20261204_112846889.jpg",
     "category": "bottom",

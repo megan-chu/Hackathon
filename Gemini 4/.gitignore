@@ -17,3 +17,6 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 Thumbs.db
+
+# Removed duplicate items (kept locally, never shipped)
+data/Removed/

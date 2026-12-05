@@ -19,9 +19,9 @@ IMAGE_MODEL = "gemini-nano-banana-2.1"    # Try-On multi-image reference fusion
 TTS_MODEL = "gemini-3.8-flash-tts"        # Multi-speaker 3-critic audio (Phase 6)
 STT_MODEL = "gemini-3.5-transcribe"       # Voice input transcription (Phase 6)
 
-# Thinking levels
+# Thinking levels (low keeps Neon under ~10s for live demos)
 FAST_THINKING_LEVEL = "low"
-SMART_THINKING_LEVEL = "medium"
+SMART_THINKING_LEVEL = "low"
 
 # --- Paths ---
 DATA_DIR = BASE_DIR / "data"

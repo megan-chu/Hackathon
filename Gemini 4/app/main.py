@@ -1,22 +1,32 @@
 """FastAPI application for Closet Kaki."""
 
+from __future__ import annotations
+
+import base64
 import json
-from fastapi import FastAPI
+from typing import Optional
+
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
+from app.chat import handle_chat_turn
 from app.config import (
-    FAST_MODEL,
-    SMART_MODEL,
     DEEP_MODEL,
     FALLBACK_MODEL,
+    FAST_MODEL,
     IMAGE_MODEL,
+    SMART_MODEL,
     STATIC_DIR,
     TAGS_PATH,
     THUMBS_DIR,
 )
+from app.pipeline import run_plan_pipeline
+from app.tryon import run_try_on, save_tryon_fallback
+from app.wearing import router as wearing_router  # Phase 5: POST /api/wearing
 
-app = FastAPI(title="Closet Kaki", version="0.1.0")
+app = FastAPI(title="Closet Kaki", version="0.4.0")
 
 # Ensure directories exist before mounting
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
@@ -24,6 +34,23 @@ THUMBS_DIR.mkdir(parents=True, exist_ok=True)
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 app.mount("/thumbs", StaticFiles(directory=str(THUMBS_DIR)), name="thumbs")
+app.include_router(wearing_router)
+
+
+class PlanRequest(BaseModel):
+    text: str
+
+
+class ChatRequest(BaseModel):
+    session_id: str = "default"
+    message: str = ""
+    image_base64: Optional[str] = None
+
+
+class TryOnCacheRequest(BaseModel):
+    image_data_url: str
+    item_ids: list[str]
+    label: str = ""
 
 
 def load_wardrobe_items() -> list[dict]:
@@ -75,3 +102,66 @@ def get_wardrobe():
         "buckets": buckets,
         "items": items,
     }
+
+
+@app.post("/api/plan")
+def create_plan(req: PlanRequest):
+    if not req.text.strip():
+        raise HTTPException(status_code=400, detail="Request text cannot be empty")
+    wardrobe = load_wardrobe_items()
+    if not wardrobe:
+        raise HTTPException(status_code=500, detail="Wardrobe tags.json not loaded")
+    try:
+        return run_plan_pipeline(req.text.strip(), wardrobe)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@app.post("/api/chat")
+def chat_endpoint(req: ChatRequest):
+    wardrobe = load_wardrobe_items()
+    if not wardrobe:
+        raise HTTPException(status_code=500, detail="Wardrobe tags.json not loaded")
+    image_bytes = None
+    if req.image_base64:
+        raw = req.image_base64.split(",", 1)[-1]
+        try:
+            image_bytes = base64.b64decode(raw)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail="Invalid base64 image") from exc
+    try:
+        return handle_chat_turn(
+            session_id=req.session_id or "default",
+            message=req.message,
+            base_wardrobe=wardrobe,
+            image_bytes=image_bytes,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@app.post("/api/tryon")
+async def tryon_endpoint(
+    body_photo: UploadFile = File(...),
+    item_ids: str = Form(...),
+):
+    body_bytes = await body_photo.read()
+    if not body_bytes:
+        raise HTTPException(status_code=400, detail="Empty body photo")
+    try:
+        parsed_ids = json.loads(item_ids) if item_ids.strip().startswith("[") else [x.strip() for x in item_ids.split(",") if x.strip()]
+    except Exception:
+        parsed_ids = [x.strip() for x in item_ids.split(",") if x.strip()]
+    if not parsed_ids:
+        raise HTTPException(status_code=400, detail="No item_ids provided")
+    try:
+        return run_try_on(body_bytes, parsed_ids)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@app.post("/api/tryon/cache")
+def cache_tryon_endpoint(req: TryOnCacheRequest):
+    if not req.image_data_url.startswith("data:image/"):
+        raise HTTPException(status_code=400, detail="Invalid image_data_url")
+    return save_tryon_fallback(req.image_data_url, req.item_ids, req.label)

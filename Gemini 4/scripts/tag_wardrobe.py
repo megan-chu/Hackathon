@@ -109,7 +109,7 @@ def build_contact_sheet(item_records: list[dict], thumbs_dir: Path, out_path: Pa
             im = ImageOps.fit(im.convert("RGB"), (tile, tile), method=Image.Resampling.LANCZOS)
             sheet.paste(im, (x0, y0))
 
-        label = str(idx + 1)
+        label = str(int(rec["id"].split("-")[1]))  # the item's own number, so gaps (removed items) never shift labels
         badge_w = 64 if len(label) == 2 else 46
         badge_h = 48
         draw.rectangle([x0 + 6, y0 + 6, x0 + 6 + badge_w, y0 + 6 + badge_h], fill=(17, 24, 39))

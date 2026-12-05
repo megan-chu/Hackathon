@@ -21,20 +21,72 @@
   </header>
 
   <main class="container">
-    <section class="wardrobe-section">
-      <div class="section-top">
-        <h2>My Wardrobe</h2>
-        <div class="tabs" role="tablist" aria-label="Wardrobe buckets">
-          <button class="tab active" data-bucket="All" role="tab" aria-selected="true">All <span class="tab-count" id="count-All">0</span></button>
-          <button class="tab" data-bucket="Travel OOTD" role="tab" aria-selected="false">Travel OOTD <span class="tab-count" id="count-Travel OOTD">0</span></button>
-          <button class="tab" data-bucket="Daily" role="tab" aria-selected="false">Daily <span class="tab-count" id="count-Daily">0</span></button>
-          <button class="tab" data-bucket="Work" role="tab" aria-selected="false">Work <span class="tab-count" id="count-Work">0</span></button>
+    <!-- STYLIST CHAT (PRIMARY ABOVE-THE-FOLD AREA) -->
+    <section class="chat-section">
+      <div class="chat-top-bar">
+        <div class="quick-actions">
+          <button id="btn-today" class="btn-primary">✨ Today's Outfit (SG)</button>
+          <label class="btn-wearing" id="wearing-label" title="Snap or upload a live photo of what you're wearing">
+            📷 What am I wearing?
+            <input type="file" id="wearing-input" accept="image/*" capture="user" hidden />
+          </label>
+          <button class="chip" data-prompt="Client meeting in the CBD, then hawker dinner">Client meeting + hawker</button>
+          <button class="chip" data-prompt="4 days in Tokyo in April, 1 work meeting, cabin bag only">4 days Tokyo (April)</button>
+          <button class="chip" data-prompt="Saturday brunch and a wedding dinner">Brunch + wedding dinner</button>
+          <label class="btn-body-upload" id="body-photo-label" title="Kept in browser memory only — never stored on disk">
+            🧍 <span id="body-photo-text">Upload Body Photo (for Try-On)</span>
+            <input type="file" id="body-photo-input" accept="image/*" hidden />
+          </label>
         </div>
       </div>
 
-      <div id="wardrobe-status" class="status-msg" hidden></div>
-      <div id="wardrobe-grid" class="wardrobe-grid" aria-live="polite"></div>
+      <div id="chat-log" class="chat-log" aria-live="polite">
+        <div class="msg msg-stylist">
+          <div class="bubble">
+            <strong>Stylist Chat:</strong> Hey! Tap <strong>Today's Outfit</strong> or pick a trip/occasion above. I'll check the weather, dress you only from your 33 owned pieces, and run every outfit past the Rule Checker &amp; 3 Fashion Critics.
+          </div>
+        </div>
+      </div>
+
+      <form id="chat-form" class="chat-input-bar">
+        <label class="icon-btn" title="Attach clothing photo">
+          📷
+          <input type="file" id="chat-photo-input" accept="image/*" hidden />
+        </label>
+        <input
+          type="text"
+          id="chat-input"
+          placeholder="Ask your stylist… e.g. 'What should I wear today?' or 'Too formal, swap the shoes'"
+          autocomplete="off"
+        />
+        <button type="submit" id="chat-send-btn" class="btn-send">Send</button>
+      </form>
+      <div id="photo-preview-bar" class="photo-preview-bar" hidden>
+        <span id="photo-preview-name"></span>
+        <button type="button" id="photo-clear-btn" class="link-btn">Remove</button>
+      </div>
     </section>
+
+    <!-- MY WARDROBE (COLLAPSIBLE / 3 TABS) -->
+    <details class="wardrobe-details" open>
+      <summary class="wardrobe-summary">
+        <span>My Wardrobe (33 Real Items)</span>
+        <span class="summary-hint">Click to collapse / expand</span>
+      </summary>
+      <section class="wardrobe-section">
+        <div class="section-top">
+          <div class="tabs" role="tablist" aria-label="Wardrobe buckets">
+            <button class="tab active" data-bucket="All" role="tab" aria-selected="true">All <span class="tab-count" id="count-All">0</span></button>
+            <button class="tab" data-bucket="Travel OOTD" role="tab" aria-selected="false">Travel OOTD <span class="tab-count" id="count-Travel OOTD">0</span></button>
+            <button class="tab" data-bucket="Daily" role="tab" aria-selected="false">Daily <span class="tab-count" id="count-Daily">0</span></button>
+            <button class="tab" data-bucket="Work" role="tab" aria-selected="false">Work <span class="tab-count" id="count-Work">0</span></button>
+          </div>
+        </div>
+
+        <div id="wardrobe-status" class="status-msg" hidden></div>
+        <div id="wardrobe-grid" class="wardrobe-grid" aria-live="polite"></div>
+      </section>
+    </details>
   </main>
 
   <footer class="app-footer">
