@@ -39,37 +39,48 @@ class CriticsAudioRequest(BaseModel):
 
 
 def transcribe_audio(audio_bytes: bytes, mime_type: str = "audio/webm") -> dict[str, Any]:
-    """Transcribe a spoken stylist request using Gemini 4 Hydrogen native audio understanding."""
+    """Transcribe a spoken stylist request: Gemini 3.5 Transcribe first, Gemini 4 Hydrogen as fallback."""
     client = get_client()
     b64 = base64.b64encode(audio_bytes).decode("ascii")
     clean_mime = (mime_type or "audio/webm").split(";")[0].strip().lower()
     if clean_mime not in ("audio/webm", "audio/mp4", "audio/mpeg", "audio/wav", "audio/ogg", "audio/flac", "audio/aac"):
         clean_mime = "audio/webm"
 
+    # Vocabulary hints: Singapore places, Singlish and fashion words that generic speech-to-text gets wrong.
     prompt = (
-        "You are transcribing a short voice message from a user in Singapore talking to their personal outfit stylist "
-        "(asking what to wear today, packing for trips like Bali/Tokyo, checking an outfit, or asking 'should I buy this?'). "
-        "Transcribe ONLY the exact words spoken in English. If the audio is silent or unintelligible, return an empty string. "
-        "No quotes, no extra commentary."
+        "Transcribe this short voice message to a personal outfit stylist in Singapore, word for word, in English. "
+        "The speaker may have a Singaporean or other Asian accent and may use Singlish (lah, leh, can or not). "
+        "Likely words: OOTD, outfit, aircon, cardigan, blazer, slingbacks, loafers, maxi dress, linen, polo, "
+        "hawker, CBD, MRT, Jewel, Orchard, Marina Bay, Sentosa, Bali, Tokyo, Seoul, Bangkok, 3D2N, 4D3N, "
+        "date night, wedding, brunch, client meeting, cabin bag, try on. "
+        "Write numbers as digits (3D2N, 18 degrees). Return only the words spoken: no quotes, no commentary. "
+        "If the audio is silent or unintelligible, return an empty string."
     )
+    blocks = [{"type": "text", "text": prompt}, {"type": "audio", "data": b64, "mime_type": clean_mime}]
 
-    t0 = time.perf_counter()
-    interaction = client.interactions.create(
-        model=FAST_MODEL,
-        input=[
-            {"type": "text", "text": prompt},
-            {"type": "audio", "data": b64, "mime_type": clean_mime},
-        ],
-        generation_config={"thinking_level": FAST_THINKING_LEVEL},
-        store=False,
-    )
-    lat_ms = int((time.perf_counter() - t0) * 1000)
-    transcript = (interaction.output_text or "").strip().strip('"').strip("'")
-    print(f"[GEMINI] step=Voice Input model={FAST_MODEL} latency={lat_ms}ms status=ok", flush=True)
-    return {
-        "transcript": transcript,
-        "timing": {"step": "Voice Input", "model": FAST_MODEL, "latency_ms": lat_ms, "status": "ok"},
-    }
+    # 1) Gemini 3.5 Transcribe (dedicated speech model, v1beta only, ~1.6s)  2) Gemini 4 Hydrogen as a fallback
+    attempts = [
+        (STT_MODEL, dict(api_version="v1beta")),
+        (FAST_MODEL, dict(generation_config={"thinking_level": FAST_THINKING_LEVEL})),
+    ]
+    last_err: Exception | None = None
+    for model, extra in attempts:
+        t0 = time.perf_counter()
+        try:
+            interaction = client.interactions.create(model=model, input=blocks, store=False, **extra)
+        except Exception as exc:
+            last_err = exc
+            lat_ms = int((time.perf_counter() - t0) * 1000)
+            print(f"[GEMINI] step=Voice Input model={model} latency={lat_ms}ms status=error detail={str(exc)[:120]}", flush=True)
+            continue
+        lat_ms = int((time.perf_counter() - t0) * 1000)
+        transcript = (interaction.output_text or "").strip().strip('"').strip("'")
+        print(f"[GEMINI] step=Voice Input model={model} latency={lat_ms}ms status=ok", flush=True)
+        return {
+            "transcript": transcript,
+            "timing": {"step": "Voice Input", "model": model, "latency_ms": lat_ms, "status": "ok"},
+        }
+    raise RuntimeError(f"Transcription failed: {last_err}")
 
 
 def synthesize_critics_dialogue(critics: list[CriticLine]) -> dict[str, Any]:

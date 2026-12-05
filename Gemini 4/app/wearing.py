@@ -113,15 +113,21 @@ def scan_outfit(photo: bytes, occasion: str = DEFAULT_OCCASION, live_weather: bo
             timings.append({"step": "Fashion Critics", "model": "-", "latency_ms": 0, "status": f"error: {str(exc)[:80]}"})
 
     layer = _suggest_layer(worn, items, ctx)
-    names = [f"{i.get('colour_main', '')} {i.get('subtype', '')}".strip() for i in worn]
-    weather = f"It's {ctx['temp_c_max']}°C outside"
-    if ctx.get("indoor") == "aircon":
-        weather += " and cold in the aircon"
-    if names:
-        summary = f"You're wearing your {', '.join(names)}. {weather}"
+    # Short stylist voice: what you're wearing, then one tip. Item ids live on the cards, not in the sentence.
+    def _name(i: dict[str, Any]) -> str:
+        return f"{i.get('colour_main', '')} {i.get('subtype', '')}".strip().lower()
+
+    names = [_name(i) for i in worn]
+    look = " + ".join(names)
+    look = (look[0].upper() + look[1:]) if look else "Couldn't spot your closet pieces"
+    aircon = ctx.get("indoor") == "aircon"
+    if layer:
+        tip = f"{ctx['temp_c_max']}°C out{', icy aircon in' if aircon else ''}: throw on your {_name(layer)}."
+    elif names:
+        tip = "Good to go."
     else:
-        summary = f"I couldn't match anything to your wardrobe. {weather}"
-    summary += f", so add your {layer.get('colour_main', '')} {layer.get('subtype', '')} ({layer['id']})." if layer else "."
+        tip = "Try a full-length photo in good light."
+    summary = f"{look}. {tip}"
 
     return {
         "summary": summary,

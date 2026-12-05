@@ -8,6 +8,7 @@ data/Wardrobe Items/
 data/thumbs/
 data/contact_sheet.jpg
 data/demo_cache.json
+data/default_body.jpg
 
 # Python & tooling
 .venv/

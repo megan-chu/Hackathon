@@ -13,10 +13,10 @@
   <a href="#run-it-yourself">Run it yourself</a>
 </p>
 
-<p align="center"><img src="docs/screenshots/home.jpg" alt="Closet Kaki home screen: stylist chat with example requests above the wardrobe grid" width="900"/></p>
+<p align="center"><img src="docs/screenshots/home.jpg" alt="Closet Kaki on desktop: editorial pink banner, a 3-day Bali plan with day cards in the chat, the example requests and message box at the bottom, and the wardrobe on the right" width="900"/></p>
 
 Built in one day at **JustBuildLah** (5 Dec 2026) with the **Gemini 4** family, Gemini audio models and
-**Nano Banana 2.1**, deployed on **Cloud Run**.
+**Nano Banana**, deployed on **Cloud Run**. Even the banner photo was generated with Nano Banana 2.1.
 
 ---
 
@@ -44,16 +44,20 @@ Built in one day at **JustBuildLah** (5 Dec 2026) with the **Gemini 4** family, 
 | 👗 **Plans from your real wardrobe** | Every item it picks is one you own, from 33 tagged pieces. Nothing invented. |
 | 🇰🇷 **Korean-minimal taste** | Tonal palettes, one pattern at most, a defined waist, an open shirt as the aircon layer, plus a styling move for every outfit. |
 | ✅ **Checks its own work** | A plain-Python Rule Checker and three Gemini critics review every plan. Simple misses are fixed instantly in Python, real problems by a Gemini Fixer, and the card shows what changed. |
-| 📷 **"What am I wearing?"** | Take a photo. It finds your wardrobe items in it, lists what isn't yours, and tells you what to add for the aircon. |
-| 🪞 **Try-On, before and after** | Upload a full-body photo once and see yourself in any planned outfit, side by side with the original. |
-| 🎤 **Talk to it, hear the critics** | Speak your request instead of typing, and play the three critics' verdicts in three different voices. |
+| 🎙️ **Live Stylist** | Open the camera, say *"What should I wear for a date night?"*, and it plans the outfit and dresses you in it, hands-free. |
+| 📷 **"What am I wearing?"** | Snap yourself in the mirror. It finds your wardrobe pieces, lists what isn't yours, and gives one tip, e.g. *"33°C out, icy aircon in: throw on your charcoal button-up shirt."* |
+| 🛍️ **"Should I buy this?"** | Paste a screenshot of something you're eyeing (Ctrl+V), or ask about it in a changing room. It checks for near-duplicates you already own, Singapore-weather fit, and what it would pair with. |
+| 🪞 **Try-On, before and after** | Pick a full-body photo once; it's remembered on your device. Then see yourself in any planned outfit, side by side with the original, in about 5 s. |
+| 🔊 **Hear the critics** | The three critics' verdicts play in three different voices. |
 | 🧳 **Honest about gaps** | No winter coat in the wardrobe? For a cold trip it says so instead of pretending a cardigan will do. |
+| 🤖 **Shows its work** | Every reply is labelled with the Gemini models that produced it and how long they took. |
 
 ---
 
 ## Examples
 
-All three are real output from the app.
+All three are real output from the app. The app's one-tap examples are **3D2N Bali tomorrow**, **4 days Tokyo (April)**
+and **Date night**.
 
 ### 1. "Client meeting in the CBD, then hawker dinner"
 
@@ -82,7 +86,11 @@ All three are real output from the app.
 
 ### Works on your phone
 
-<p align="center"><img src="docs/screenshots/phone.jpg" alt="Closet Kaki on a phone: Today's Outfit and What am I wearing buttons, example chips, chat box" width="300"/></p>
+<p align="center"><img src="docs/screenshots/phone.jpg" alt="Closet Kaki on a phone: pink banner, greeting, and one bottom bar with the example requests, camera, mic, Live Stylist and Send" width="300"/></p>
+
+On a wide screen the chat fills the page and the wardrobe sits on the right, so an outfit and its try-on fit on one
+screen. On a phone the page scrolls normally and every action (examples, camera, mic, Live Stylist, Send) lives in
+one bar at the bottom.
 
 ---
 
@@ -90,7 +98,8 @@ All three are real output from the app.
 
 ```mermaid
 flowchart LR
-    U([You: type, speak,<br/>photo or example]) --> C[Stylist Chat<br/><i>Hydrogen</i>]
+    U([You: type, speak,<br/>photo or example]) --> X[Voice to text<br/><i>Gemini 3.5 Transcribe</i>] --> C
+    U --> C[Stylist Chat<br/><i>Hydrogen</i>]
     C --> W[Weather Scout<br/><i>Flash-Lite + Search</i>]
     W --> P[Outfit Planner<br/><i>Neon</i>]
     P --> R[Rule Checker<br/><i>plain Python</i>]
@@ -99,13 +108,14 @@ flowchart LR
     R -- all pass --> K[3 Critics<br/><i>Hydrogen</i>]
     K -- "a score < 6" --> F
     K -- good --> O([Outfit card])
-    O --> T[Try-On<br/><i>Nano Banana 2.1</i>]
+    O --> T[Try-On<br/><i>Nano Banana 2 Lite</i>]
     O --> V[Critics' voices<br/><i>Gemini TTS</i>]
     U -- photo --> S[Outfit Scanner<br/><i>Hydrogen vision</i>] --> R
+    C -- screenshot --> B[Should I buy this?<br/><i>Hydrogen vision</i>]
 ```
 
-1. **Stylist Chat** reads your message (typed, or spoken and transcribed) and picks a tool: plan an outfit, plan a
-   trip, check my outfit, try on, swap an item, add an item, show the wardrobe.
+1. **Stylist Chat** reads your message (typed, or spoken and transcribed by Gemini 3.5 Transcribe) and picks a tool:
+   plan an outfit, plan a trip, check my outfit, should I buy this, try on, swap an item, add an item, show the wardrobe.
 2. **Weather Scout** finds the forecast for trips with Google Search, and uses fast Singapore defaults for "today".
 3. **Outfit Planner** builds outfits and a packing list from owned items only, in the house style.
 4. **Rule Checker** verifies the plan. A missing aircon layer, shoes or warm layer is added instantly in Python;
@@ -149,17 +159,19 @@ street style and adapted to Singapore heat:
 
 | Model | Job |
 |---|---|
-| **Gemini 4 Hydrogen** | Stylist Chat (function calling), Tagger, the three critics, Outfit Scanner |
+| **Gemini 4 Hydrogen** | Stylist Chat (function calling), Tagger, the three critics, Outfit Scanner, "Should I buy this?", voice fallback |
 | **Gemini 4 Neon** | Outfit Planner, Fixer |
 | **Gemini 4 Carbon** | Hard trips only (5+ days or many constraints) |
 | **Gemini 3.5 Flash-Lite** | Weather Scout (Search-grounded forecast in ~2 s), and the automatic fallback if a call errors or is rate-limited |
-| **Nano Banana 2.1** | Try-On: your photo + the outfit's item photos → you wearing it |
-| **Gemini 3.5 Transcribe** | Voice input |
+| **Nano Banana 2 Lite** | Try-On: your photo + the outfit's item photos → you wearing it, in ~5 s |
+| **Nano Banana 2.1** | The banner's editorial photo |
+| **Gemini 3.5 Transcribe** | Voice input, with hints for Singlish, local places and fashion words (Hydrogen takes over if it fails) |
 | **Gemini 3.8 Flash TTS** | The three critics, read aloud in three different voices |
 | **Google Search grounding** | Real forecasts for trips |
 
 Every model name lives in [`app/config.py`](app/config.py). Every Gemini call is logged with its step, model and
-time, and each card's **"How Gemini helped"** strip shows them in order.
+time. Every chat reply shows the models that answered it (e.g. *Gemini 4 Hydrogen · Gemini 4 Neon · Python rules*),
+and each card's **"How Gemini helped"** list shows every step in order.
 
 ---
 
@@ -168,9 +180,11 @@ time, and each card's **"How Gemini helped"** strip shows them in order.
 - **Python before AI:** the Rule Checker and auto-fix run in milliseconds, so the slower Gemini Fixer only runs when it's really needed.
 - **Fast weather:** Flash-Lite with Search grounding (~2 s instead of 20–40 s), cached for 30 minutes per request.
 - **No dropped requests:** long plans stream a tiny "still working" signal, so connections never look idle.
-- **Instant examples:** the three example requests are pre-computed and load in under 50 ms.
+- **Instant examples:** the example requests are pre-computed and load in under 50 ms.
+- **Fast Try-On:** Nano Banana 2 Lite dresses you in about 5 s.
 - **Always warm:** Cloud Run keeps one instance running, so there's no startup wait.
 - **Fresh page:** the page and its scripts are revalidated on every load, so nobody sees an old version.
+- **Light banner:** the photo banner is a 7 KB WebP; the rest of the design is CSS, with no extra downloads.
 
 ---
 
@@ -197,9 +211,11 @@ Measured by [`scripts/eval.py`](scripts/eval.py) against all 33 real wardrobe it
 
 ## Privacy
 
-- 🔒 Body photos, live photos and voice clips are **kept in memory only**, never written to disk.
+- 🔒 Body photos, live photos and voice clips are **kept in memory only** on the server, never written to disk.
+- 📱 Your try-on photo is remembered **on your own device** (browser storage), not on the server. **Forget photo** deletes it.
 - 🗂️ Raw wardrobe photos and full-body photos are **not in this repo** and not in the deployed app. Only the item tags are committed.
-- 🪞 The saved demo Try-On is only shown on a private demo link. Other visitors are asked to upload their own photo.
+- 🪞 The demo photo and saved demo Try-On are only used on a private demo link, with location data stripped from the
+  photo. Other visitors are asked for their own photo.
 - 👕 The critics judge **clothes only**, never the person's body, weight or skin.
 - 🔑 The API key is never committed: `.env` locally, an environment variable on Cloud Run.
 
@@ -222,10 +238,10 @@ makes the thumbnails and the numbered contact sheet the scanner uses:
 
 ```powershell
 python scripts\tag_wardrobe.py
-uvicorn app.main:app --reload
+uvicorn app.main:app --port 8765 --reload
 ```
 
-Open http://127.0.0.1:8000.
+Open http://localhost:8765 and press Ctrl+Shift+R once so the browser loads the newest files.
 
 Run the Rule Checker tests (no Gemini calls, under a second):
 
@@ -256,6 +272,7 @@ and checks `/api/health` and `/api/wardrobe` on the live URL. Before pushing to 
 | `POST /api/plan` | `{text}` | Plan, checks, critics, repair rounds, timings |
 | `POST /api/wearing` | multipart `photo` (+ `occasion`) | Matched items, checks, critics, aircon advice |
 | `POST /api/tryon` | multipart `body_photo` + `item_ids` | Generated image |
+| `POST /api/tryon/cache` | `{image_data_url, item_ids}` | Saves a try-on as the demo fallback |
 | `POST /api/voice/transcribe` | multipart audio clip | Clean transcript of your request |
 | `POST /api/voice/critics` | `{critics}` | The three verdicts as multi-voice audio |
 | `GET /api/demo-cache/plans` | | Pre-computed plans for the example requests |
@@ -273,13 +290,13 @@ Gemini 4/
 │   ├── pipeline.py    Weather Scout, Planner, Rule Checker + auto-fix, critics, Fixer
 │   ├── checks.py      Rule Checker (plain Python)
 │   ├── wearing.py     Outfit Scanner ("What am I wearing?")
-│   ├── tryon.py       Try-On
-│   ├── audio.py       Voice input and the critics' voices
+│   ├── tryon.py       Try-On (Nano Banana 2 Lite)
+│   ├── audio.py       Voice input (Gemini 3.5 Transcribe) and the critics' voices
 │   ├── weather.py     Google Weather API client (live 10-day forecasts; being wired in)
 │   ├── gemini.py      Gemini wrappers: JSON with schema, retry, fallback, Search, images
 │   ├── prompts.py     Every prompt, including the style guide
 │   └── config.py      Every model name and default
-├── static/            One page: index.html, app.js, style.css (no framework, no build step)
+├── static/            One page: index.html, app.js, style.css, banner.webp (no framework, no build step)
 ├── scripts/           tag_wardrobe.py, deploy.ps1, check_before_push.ps1, warm_demo_cache.py
 ├── tests/             Rule Checker tests
 ├── data/tags.json     The wardrobe's tags
