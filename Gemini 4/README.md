@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://wardrobe-planner-h6e6bvpd7q-as.a.run.app"><b>Open the live app</b></a> ·
-  <a href="https://youtu.be/8n2RasWcFjE"><b>▶ Watch the demo video</b></a> ·
+  <a href="https://youtu.be/aStfmv4boZk"><b>▶ Watch the demo video</b></a> ·
   <a href="#examples">Examples</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#run-it-yourself">Run it yourself</a>
